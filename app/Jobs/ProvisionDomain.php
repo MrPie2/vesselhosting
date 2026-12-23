@@ -43,6 +43,10 @@ class ProvisionDomain implements ShouldQueue
 
         $domain->forceFill(['registration_order_item_id' => $item->getKey()])->save();
 
+        if ($option === 'register' && $domain->registration_status === 'registered' && $domain->reseller_order_id) {
+            return;
+        }
+
         if ($option === 'existing') {
             $domain->forceFill([
                 'ownership_source' => 'external',
