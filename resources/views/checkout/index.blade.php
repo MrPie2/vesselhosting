@@ -107,6 +107,19 @@
                                     <label class="form-label">Postal / ZIP code *</label>
                                     <input class="form-control" name="registrant[zipcode]" value="{{ old('registrant.zipcode') }}" required maxlength="16">
                                 </div>
+                                <div class="col-12">
+                                    <hr>
+                                    <h6 class="fw-bold mb-1">Domain nameservers</h6>
+                                    <p class="text-secondary small">Enter the nameservers that should be assigned to this domain. Use Vesselhost nameservers if you want to host the website with us.</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Nameserver 1 *</label>
+                                    <input class="form-control" name="registrant[nameservers][]" value="{{ old('registrant.nameservers.0', config('services.resellerclub.nameservers.0')) }}" required placeholder="ns1.example.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Nameserver 2 *</label>
+                                    <input class="form-control" name="registrant[nameservers][]" value="{{ old('registrant.nameservers.1', config('services.resellerclub.nameservers.1')) }}" required placeholder="ns2.example.com">
+                                </div>
                             </div>
                         </div>
                     </div>
