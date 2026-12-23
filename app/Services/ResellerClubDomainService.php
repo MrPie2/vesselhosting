@@ -53,12 +53,16 @@ class ResellerClubDomainService
 
             $domain->forceFill([
                 'status' => 'active',
+                'registration_status' => 'registered',
+                'registration_error' => null,
+                'dns_status' => 'propagating',
                 'expiry_date' => now()->addYears(max(1, $years)),
                 'reseller_order_id' => is_array($data) ? ($data['entityid'] ?? $data['order-id'] ?? null) : null,
                 'nameserver_1' => $nameservers[0] ?? null,
                 'nameserver_2' => $nameservers[1] ?? null,
                 'nameserver_3' => $nameservers[2] ?? null,
                 'nameserver_4' => $nameservers[3] ?? null,
+                'dns_status' => 'propagating',
             ])->save();
 
             return ['success' => true, 'response' => $data, 'nameservers' => $nameservers,
