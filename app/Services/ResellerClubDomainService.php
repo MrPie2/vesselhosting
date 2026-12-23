@@ -90,13 +90,36 @@ class ResellerClubDomainService
                 'zipcode' => $d['zipcode'], 'phone-cc' => preg_replace('/\D+/', '', $d['phone_cc']),
                 'phone' => preg_replace('/\D+/', '', $d['phone']), 'lang-pref' => 'en',
             ];
-            $created = Http::timeout(45)->acceptJson()->asForm()->post($url . '/customers/v2/signup.json', $signup);
+            // The legacy ResellerClub HTTP API documents customer signup at signup.xml.
+            // The JSON variant of this v2 endpoint currently returns HTTP 404.
+            $created = Http::timeout(45)->asForm()->post($url . '/customers/v2/signup.xml', $signup);
+            $createdBody = trim($created->body());
             $createdData = $created->json();
-            if ($created->failed() || (is_array($createdData) && strtoupper((string) ($createdData['status'] ?? '')) === 'ERROR')) {
-                throw new RuntimeException('ResellerClub customer creation failed: ' . (is_array($createdData) ? ($createdData['message'] ?? 'Unknown provider error.') : $created->body()));
+
+            if ($created->failed()) {
+                throw new RuntimeException('ResellerClub customer creation failed: ' . $this->providerMessage($created->status(), $createdBody));
             }
-            $customerId = is_array($createdData) ? ($createdData['customerid'] ?? $createdData['customer-id'] ?? $createdData['entityid'] ?? null) : (is_numeric($createdData) ? $createdData : null);
-            if (!$customerId) throw new RuntimeException('ResellerClub did not return the new customer ID.');
+
+            if (is_array($createdData) && strtoupper((string) ($createdData['status'] ?? '')) === 'ERROR') {
+                throw new RuntimeException('ResellerClub customer creation failed: ' . ($createdData['message'] ?? 'Unknown provider error.'));
+            }
+
+            // XML response mode may return the customer ID as a scalar or inside an element.
+            $customerId = is_array($createdData)
+                ? ($createdData['customerid'] ?? $createdData['customer-id'] ?? $createdData['entityid'] ?? null)
+                : (is_numeric($createdBody) ? $createdBody : null);
+
+            if (!$customerId && preg_match('/<(?:customerid|customer-id|entityid|number)\\b[^>]*>\\s*(\\d+)\\s*<\\//i', $createdBody, $matches)) {
+                $customerId = $matches[1];
+            }
+
+            if (!$customerId && preg_match('/<status>\\s*ERROR\\s*<\\/status>.*?<message>(.*?)<\\/message>/is', $createdBody, $matches)) {
+                throw new RuntimeException('ResellerClub customer creation failed: ' . html_entity_decode(strip_tags($matches[1])));
+            }
+
+            if (!$customerId) {
+                throw new RuntimeException('ResellerClub did not return the new customer ID. Provider response: ' . substr($createdBody, 0, 1000));
+            }
         }
 
         $contact = $auth + [
