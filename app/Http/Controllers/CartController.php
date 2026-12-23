@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DomainPrice;
 use App\Models\Plan;
 use App\Services\ResellerClubService;
+use App\Services\CurrencyConverter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
