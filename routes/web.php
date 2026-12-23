@@ -79,6 +79,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::get('/orders',[AdminController::class,'orders'])->name('orders');
     Route::post('/orders/{order}/mark-paid-offline',[AdminController::class,'markOrderPaidOffline'])->name('orders.mark-paid-offline');
     Route::post('/orders/{order}/retry-provisioning',[AdminController::class,'retryOrderProvisioning'])->name('orders.retry-provisioning');
+    Route::post('/orders/{order}/registrant',[AdminController::class,'updateOrderRegistrant'])->name('orders.registrant');
 
     Route::get('/domains',[AdminController::class,'domains'])->name('domains');
     Route::get('/hosting',[AdminController::class,'hosting'])->name('hosting');
