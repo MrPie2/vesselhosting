@@ -26,6 +26,7 @@
             $linkedDomain = $account->domainRelation;
             $primaryDomain = $account->domain ?: ($linkedDomain?->domain ?: 'No domain linked');
             $isSuspended = strtolower((string) $account->status) === 'suspended';
+            $isTerminated = strtolower((string) $account->status) === 'terminated' || strtolower((string) $account->provisioning_status) === 'terminated';
             $actionId = 'hosting-actions-' . $account->id;
             $nameservers = [
                 $linkedDomain?->nameserver_1,
@@ -56,16 +57,21 @@
                             Provisioning: {{ $account->provisioning_status ?: 'Not recorded' }}
                         </div>
                     </div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hosting.account-info', $account) }}">
-                            <i class="bi bi-info-circle me-1"></i> Account info
-                        </a>
-                        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ $actionId }}" aria-expanded="false" aria-controls="{{ $actionId }}">
-                            <i class="bi bi-sliders me-1"></i> Manage hosting
-                        </button>
-                    </div>
+                    @unless($isTerminated)
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hosting.account-info', $account) }}">
+                                <i class="bi bi-info-circle me-1"></i> Account info
+                            </a>
+                            <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ $actionId }}" aria-expanded="false" aria-controls="{{ $actionId }}">
+                                <i class="bi bi-sliders me-1"></i> Manage hosting
+                            </button>
+                        </div>
+                    @else
+                        <span class="badge text-bg-dark"><i class="bi bi-lock-fill me-1"></i> Account terminated</span>
+                    @endunless
                 </div>
 
+                @unless($isTerminated)
                 <div class="collapse mt-4" id="{{ $actionId }}">
                     <hr>
                     <div class="row g-4">
@@ -211,6 +217,7 @@
                         </div>
                     </div>
                 </div>
+                @endunless
             </div>
         </section>
     @empty
