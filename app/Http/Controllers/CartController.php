@@ -19,7 +19,7 @@ class CartController
 
         foreach ($displayCart as $key => &$item) {
             if (($item['type'] ?? 'hosting') === 'domain') {
-                $item['domain_price'] = CurrencyConverter::toNgn((float) ($item['domain_price'] ?? 0));
+                $item['domain_price'] = CurrencyConverter::fromUsd((float) ($item['domain_price'] ?? 0));
                 $item['total'] = $item['domain_price'];
                 $total += $item['total'];
                 continue;
@@ -33,10 +33,10 @@ class CartController
 
             $months = (int) ($item['billing_cycle'] ?? 1);
             $item['plan_name'] = $plan->name;
-            $item['unit_price'] = CurrencyConverter::toNgn((float) $plan->amount);
-            $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
+            $item['unit_price'] = CurrencyConverter::fromUsd((float) $plan->amount);
+            $hostingTotal = CurrencyConverter::fromUsd((float) $plan->amount * $months);
             $item['hosting_total'] = $hostingTotal;
-            $item['domain_price'] = CurrencyConverter::toNgn((float) ($item['domain_price'] ?? 0));
+            $item['domain_price'] = CurrencyConverter::fromUsd((float) ($item['domain_price'] ?? 0));
             $item['total'] = round($hostingTotal + $item['domain_price'], 2);
             $total += $item['total'];
         }
