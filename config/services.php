@@ -38,7 +38,7 @@ return [
     'paystack' => [
         'secret' => env('PAYSTACK_SECRET_KEY'),
         'public' => env('PAYSTACK_PUBLIC_KEY'),
-        'currency' => env('PAYSTACK_CURRENCY', 'USD'),
+        'currency' => env('PAYSTACK_CURRENCY', 'NGN'),
     ],
 
     'whm' => [
