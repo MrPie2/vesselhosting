@@ -22,6 +22,7 @@ public function create(array $data): array
         'api.version' => 1,
         'username' => $data['username'],
         'domain'   => $data['domain'],
+        'contactemail' => $data['email'] ?? '',
         'password' => $data['password'],
         'plan' => $data['plan'], // Your hosting package 
 
@@ -49,7 +50,7 @@ public function create(array $data): array
         $error = curl_error($curl);
         curl_close($curl);
 
-        throw new \Exception("WHM API error: {$error}");
+        throw new \\Exception("WHM API error: {$error}");
     }
 
     curl_close($curl);
@@ -57,7 +58,7 @@ public function create(array $data): array
     $result = json_decode($response, true);
 
     if (!is_array($result)) {
-        throw new \Exception('Invalid response from WHM.');
+        throw new \\Exception('Invalid response from WHM.');
     }
 
     return $result;
