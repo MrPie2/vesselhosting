@@ -307,18 +307,31 @@ class AdminController
         // Run provisioning in this request after the payment transaction commits.
         // This guarantees WHM createacct is called immediately without depending
         // on a separately running queue worker.
+        $hostingFailure = null;
         try {
             ProvisionHosting::dispatchSync($order->getKey());
         } catch (Throwable $e) {
-            Log::error('Immediate offline-order provisioning failed', [
+            report($e);
+            Log::error('Immediate offline-order hosting provisioning failed', [
                 'order' => $order->number,
                 'error' => $e->getMessage(),
             ]);
+            $hostingFailure = $e->getMessage();
+        }
 
-            return redirect()->route('admin.orders')->with(
-                'status',
-                'Offline payment was recorded, but hosting provisioning failed. Open the order to review the provisioning error and retry.'
-            );
+        // Domain registration is a separate fulfilment path and must still run
+        // even when WHM hosting provisioning fails.
+        foreach ($order->items()->where('type', 'domain')->pluck('id') as $domainItemId) {
+            try {
+                ProvisionDomain::dispatchSync((int) $domainItemId);
+            } catch (Throwable $e) {
+                report($e);
+                Log::error('Immediate offline-order domain fulfilment failed', [
+                    'order' => $order->number,
+                    'order_item_id' => $domainItemId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
         $order->refresh();
