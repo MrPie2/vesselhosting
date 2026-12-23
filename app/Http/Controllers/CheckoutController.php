@@ -167,6 +167,7 @@ class CheckoutController
                 $subtotal += $hostingTotal + $domainPrice;
 
                 $prepared[] = [
+                    'type' => 'hosting',
                     'plan' => $plan,
                     'domain' => $domain,
                     'domain_option' => $domainOption,
