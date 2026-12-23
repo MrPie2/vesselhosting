@@ -126,8 +126,9 @@ class AdminController
         }
 
         // Create a Paystack transaction record for the same order amount.
-        // No authorization URL is shown to the customer; the admin records the
-        // actual offline payment separately in Vesselhost.
+        // No authorization URL is shown to the customer. The order itself is
+        // the source of truth for the offline payment; details are included
+        // in Paystack metadata for audit/reference purposes.
         $paystackReference = 'VH-OFF-' . $order->number . '-' . strtoupper(str()->random(8));
         $paystackResponse = Http::acceptJson()
             ->withToken($secret)
@@ -141,6 +142,10 @@ class AdminController
                     'order_id' => (string) $order->getKey(),
                     'order_number' => $order->number,
                     'payment_type' => 'offline_admin_record',
+                    'offline_method' => $data['method'],
+                    'offline_reference' => $data['reference'] ?? null,
+                    'offline_received_at' => $data['received_at'],
+                    'offline_note' => $data['note'] ?? null,
                     'recorded_by_admin' => $request->user()->id,
                 ],
             ]);
@@ -169,22 +174,9 @@ class AdminController
 
             abort_unless(in_array($lockedOrder->status, ['pending', 'payment_failed'], true), 422, 'This order cannot be marked as paid.');
 
-            DB::table('offline_payments')->insert([
-                'order_id' => (string) $lockedOrder->getKey(),
-                'amount' => $data['amount'],
-                'currency' => strtoupper((string) $lockedOrder->currency),
-                'method' => $data['method'],
-                'reference' => $data['reference'] ?? null,
-                'paystack_reference' => $paystackReference,
-                'note' => $data['note'] ?? null,
-                'received_at' => $data['received_at'],
-                'recorded_by' => $request->user()->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
             $lockedOrder->update([
                 'status' => 'paid',
+                'payment_reference' => $paystackReference,
                 'paid_at' => $data['received_at'],
                 'provisioning_status' => 'queued',
                 'provisioning_error' => null,
