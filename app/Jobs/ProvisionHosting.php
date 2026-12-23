@@ -36,16 +36,17 @@ class ProvisionHosting implements ShouldQueue
             'provisioning_error' => null,
         ]);
 
-        try {
-            $requiresTransfer = false;
+        $domainErrors = [];
+        $requiresTransfer = false;
 
-            // Register purchased domains before creating hosting accounts.
-            // This makes the hosting account point at a domain that actually
-            // exists at the registrar when the order includes registration.
-            foreach ($order->items->where('type', 'domain') as $domainItem) {
-                $meta = $domainItem->meta ?? [];
-                $domainName = strtolower(trim((string) ($meta['domain'] ?? $domainItem->reference)));
+        // Domain registration is independent: a registrar failure is recorded
+        // against that domain item but must never prevent WHM provisioning.
+        foreach ($order->items->where('type', 'domain') as $domainItem) {
+            $meta = $domainItem->meta ?? [];
+            $domainName = strtolower(trim((string) ($meta['domain'] ?? $domainItem->reference)));
+            $option = $meta['domain_option'] ?? 'register';
 
+            try {
                 if ($domainName === '') {
                     throw new \RuntimeException('The paid domain order item has no domain name.');
                 }
@@ -55,7 +56,6 @@ class ProvisionHosting implements ShouldQueue
                     ['status' => 'pending']
                 );
 
-                $option = $meta['domain_option'] ?? 'register';
                 if ($option === 'register') {
                     if ($domain->status !== 'active') {
                         $domainService->register(
@@ -66,24 +66,34 @@ class ProvisionHosting implements ShouldQueue
                     }
                 } elseif ($option === 'transfer') {
                     $requiresTransfer = true;
-                    $domain->update(['status' => 'pending_transfer']);
+                    if ($domain->status !== 'active') {
+                        $domain->update(['status' => 'pending_transfer']);
+                    }
                 }
+
+                unset($meta['registration_error'], $meta['registration_attempted_at']);
+                $domainItem->update(['meta' => $meta]);
+            } catch (Throwable $e) {
+                report($e);
+                $message = $domainName !== '' ? $domainName . ': ' . $e->getMessage() : $e->getMessage();
+                $domainErrors[] = $message;
+                $meta['registration_error'] = $e->getMessage();
+                $meta['registration_attempted_at'] = now()->toDateTimeString();
+                $domainItem->update(['meta' => $meta]);
             }
+        }
 
-            $hostingItem = $order->items->firstWhere('type', 'hosting');
+        $hostingItem = $order->items->firstWhere('type', 'hosting');
+        if (!$hostingItem) {
+            $this->finishOrder($order, $domainErrors, $requiresTransfer);
+            return;
+        }
 
-            if (!$hostingItem) {
-                $order->update([
-                    'provisioning_status' => $requiresTransfer ? 'awaiting_domain' : 'completed',
-                    'provisioning_error' => null,
-                ]);
-                return;
-            }
+        $hostingDomain = strtolower(trim((string) $hostingItem->reference));
+        $meta = $hostingItem->meta ?? [];
+        $months = max(1, (int) ($meta['billing_cycle'] ?? 1));
 
-            $hostingDomain = strtolower(trim((string) $hostingItem->reference));
-            $meta = $hostingItem->meta ?? [];
-            $months = max(1, (int) ($meta['billing_cycle'] ?? 1));
-
+        try {
             $domain = Domain::firstOrCreate(
                 ['user_id' => $order->user_id, 'domain' => $hostingDomain],
                 ['status' => ($meta['domain_option'] ?? 'existing') === 'existing' ? 'external' : 'pending']
@@ -94,61 +104,63 @@ class ProvisionHosting implements ShouldQueue
                 ->whereIn('status', ['active', 'provisioning'])
                 ->first();
 
-            if ($existing) {
-                $order->update([
-                    'provisioning_status' => $requiresTransfer || in_array(($meta['domain_option'] ?? 'existing'), ['transfer'], true)
-                        ? 'awaiting_domain'
-                        : 'completed',
+            if (!$existing) {
+                $username = 'vh' . substr(hash('sha256', $order->number . $hostingDomain), 0, 10);
+                $password = bin2hex(random_bytes(8));
+
+                $result = $createAccountService->create([
+                    'username' => $username,
+                    'domain' => $hostingDomain,
+                    'domain_id' => $domain->id,
+                    'password' => $password,
+                    'plan' => $meta['cpanel_plan'] ?? $meta['plan_name'] ?? $hostingItem->description,
+                ]);
+
+                $this->assertWhmSuccess($result);
+
+                Hosting::create([
+                    'user_id' => $order->user_id,
+                    'plan_id' => $meta['plan_id'] ?? null,
+                    'domain' => $hostingDomain,
+                    'domain_id' => $domain->id,
+                    'username' => $username,
+                    'password' => $password,
+                    'server_hostname' => config('services.whm.hostname'),
+                    'expiry_date' => now()->addMonths($months),
+                    'duration' => $months,
+                    'status' => 'active',
+                    'provisioning_status' => 'completed',
                     'provisioning_error' => null,
                 ]);
-                return;
             }
 
-            $username = 'vh' . substr(hash('sha256', $order->number . $hostingDomain), 0, 10);
-            $password = bin2hex(random_bytes(8));
-
-            $result = $createAccountService->create([
-                'username' => $username,
-                'domain' => $hostingDomain,
-                'domain_id' => $domain->id,
-                'password' => $password,
-                'plan' => $meta['cpanel_plan'] ?? $meta['plan_name'] ?? $hostingItem->description,
-            ]);
-
-            $this->assertWhmSuccess($result);
-
-            Hosting::create([
-                'user_id' => $order->user_id,
-                'plan_id' => $meta['plan_id'] ?? null,
-                'domain' => $hostingDomain,
-                'domain_id' => $domain->id,
-                'username' => $username,
-                'password' => $password,
-                'server_hostname' => config('services.whm.hostname'),
-                'expiry_date' => now()->addMonths($months),
-                'duration' => $months,
-                'status' => 'active',
-                'provisioning_status' => 'completed',
-                'provisioning_error' => null,
-            ]);
-
-            $domainOption = $meta['domain_option'] ?? 'existing';
-            $order->update([
-                'provisioning_status' => $requiresTransfer || $domainOption === 'transfer'
-                    ? 'awaiting_domain'
-                    : 'completed',
-                'provisioning_error' => null,
-            ]);
+            // WHM succeeded (or hosting already existed). Preserve any domain
+            // registration failures so the admin can retry only the incomplete
+            // part; the existing hosting record prevents duplicate createacct.
+            $this->finishOrder(
+                $order,
+                $domainErrors,
+                $requiresTransfer || ($meta['domain_option'] ?? 'existing') === 'transfer'
+            );
         } catch (Throwable $e) {
             report($e);
-
+            $errors = array_merge($domainErrors, ['WHM hosting for ' . $hostingDomain . ': ' . $e->getMessage()]);
             $order->update([
                 'provisioning_status' => 'failed',
-                'provisioning_error' => $e->getMessage(),
+                'provisioning_error' => implode("\n", $errors),
             ]);
-
             throw $e;
         }
+    }
+
+    private function finishOrder(Order $order, array $domainErrors, bool $requiresTransfer): void
+    {
+        $order->update([
+            'provisioning_status' => !empty($domainErrors)
+                ? 'failed'
+                : ($requiresTransfer ? 'awaiting_domain' : 'completed'),
+            'provisioning_error' => !empty($domainErrors) ? implode("\n", $domainErrors) : null,
+        ]);
     }
 
     private function assertWhmSuccess(array $result): void
