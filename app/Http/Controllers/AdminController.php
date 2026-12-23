@@ -53,9 +53,48 @@ class AdminController
 
     public function updatePlan(Request $request, Plan $plan)
     {
-        $data = $request->validate(['amount' => 'required|numeric|min:0']);
-        $plan->update(['amount' => $data['amount']]);
-        return back()->with('status', 'Hosting plan updated.');
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0'],
+            'cpanel_package' => ['required', 'string', 'max:128'],
+        ]);
+        $plan->update($data);
+        return back()->with('status', 'Hosting plan and WHM package updated.');
+    }
+
+    public function updateOrderRegistrant(Request $request, Order $order)
+    {
+        abort_unless($order->status === 'paid', 422, 'Only paid orders can be updated.');
+
+        $data = $request->validate([
+            'registrant.name' => ['required', 'string', 'max:255'],
+            'registrant.email' => ['required', 'email', 'max:255'],
+            'registrant.company' => ['nullable', 'string', 'max:255'],
+            'registrant.address_line_1' => ['required', 'string', 'max:64'],
+            'registrant.address_line_2' => ['nullable', 'string', 'max:64'],
+            'registrant.city' => ['required', 'string', 'max:64'],
+            'registrant.state' => ['required', 'string', 'max:128'],
+            'registrant.country' => ['required', 'string', 'size:2'],
+            'registrant.zipcode' => ['required', 'string', 'max:16'],
+            'registrant.phone_cc' => ['required', 'regex:/^\d{1,3}$/'],
+            'registrant.phone' => ['required', 'regex:/^\d{4,15}$/'],
+            'registrant.nameservers' => ['required', 'array', 'size:2'],
+            'registrant.nameservers.0' => ['required', 'string', 'max:253'],
+            'registrant.nameservers.1' => ['required', 'string', 'max:253'],
+        ])['registrant'];
+
+        $domainItems = $order->items()->where('type', 'domain')->get();
+        $updated = 0;
+        foreach ($domainItems as $item) {
+            $meta = $item->meta ?? [];
+            if (($meta['domain_option'] ?? 'register') !== 'register') continue;
+            $meta['registrant'] = $data;
+            unset($meta['registration_error'], $meta['registration_attempted_at']);
+            $item->update(['meta' => $meta]);
+            $updated++;
+        }
+
+        abort_if($updated === 0, 422, 'This order has no domain registration item to update.');
+        return back()->with('status', 'Registrant details saved to the paid order. You can now retry failed provisioning.');
     }
 
     public function domainPrices()
