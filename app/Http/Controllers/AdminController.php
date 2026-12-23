@@ -55,7 +55,7 @@ class AdminController
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
-            'cpanel_package' => ['required', 'string', 'max:128'],
+            'cpanel_planid' => ['required', 'string', 'max:128'],
         ]);
         $plan->update($data);
         return back()->with('status', 'Hosting plan and WHM package updated.');
