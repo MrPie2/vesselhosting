@@ -38,7 +38,11 @@ class ResellerClubDomainService
                 'invoice-option' => 'NoInvoice', 'years' => max(1, $years),
                 'auto-renew' => 'false', 'ns' => $nameservers,
             ];
-            $response = Http::timeout(45)->acceptJson()->asForm()->post($url . '/domains/register.json', $query);
+            $queryString = http_build_query(array_diff_key($query, ['ns' => true]));
+            foreach ($nameservers as $nameserver) {
+                $queryString .= '&ns=' . rawurlencode($nameserver);
+            }
+            $response = Http::timeout(45)->acceptJson()->post($url . '/domains/register.json?' . $queryString);
             $data = $response->json();
             if ($response->failed() || (is_array($data) && strtoupper((string) ($data['status'] ?? '')) === 'ERROR')) {
                 throw new RuntimeException($this->providerMessage($response->status(), $response->body()));
