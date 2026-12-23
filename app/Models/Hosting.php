@@ -13,7 +13,6 @@ class Hosting extends Model
         'user_id',
         'domain',
         'domain_id',
-        'user_id',
         'server_hostname',
         'username',
         'expiry_date',
