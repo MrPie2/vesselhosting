@@ -92,34 +92,39 @@ class ProvisionHosting implements ShouldQueue
         $hostingDomain = strtolower(trim((string) $hostingItem->reference));
         $meta = $hostingItem->meta ?? [];
         $months = max(1, (int) ($meta['billing_cycle'] ?? 1));
+        $hosting = null;
 
         try {
+            if ($hostingDomain === '') {
+                throw new \RuntimeException('The paid hosting order item has no domain name.');
+            }
+
             $domain = Domain::firstOrCreate(
                 ['user_id' => $order->user_id, 'domain' => $hostingDomain],
                 ['status' => ($meta['domain_option'] ?? 'existing') === 'existing' ? 'external' : 'pending']
             );
 
-            $existing = Hosting::where('user_id', $order->user_id)
+            $hosting = Hosting::where('user_id', $order->user_id)
                 ->where('domain', $hostingDomain)
-                ->whereIn('status', ['active', 'provisioning'])
                 ->first();
 
-            if (!$existing) {
-                $username = 'vh' . substr(hash('sha256', $order->number . $hostingDomain), 0, 10);
-                $password = bin2hex(random_bytes(8));
+            if ($hosting && $hosting->status === 'active' && $hosting->provisioning_status === 'completed') {
+                // The hosting account is already provisioned; do not create it twice.
+                $this->finishOrder(
+                    $order,
+                    $domainErrors,
+                    $requiresTransfer || ($meta['domain_option'] ?? 'existing') === 'transfer'
+                );
+                return;
+            }
 
-                $result = $createAccountService->create([
-                    'username' => $username,
-                    'domain' => $hostingDomain,
-                    'email' => (string) ($order->user?->email ?? ''),
-                    'domain_id' => $domain->id,
-                    'password' => $password,
-                    'plan' => $this->resolveWhmPackage($meta),
-                ]);
+            $username = $hosting?->username ?: 'vh' . substr(hash('sha256', $order->number . $hostingDomain), 0, 10);
+            $password = $hosting?->password ?: bin2hex(random_bytes(8));
 
-                $this->assertWhmSuccess($result);
-
-                Hosting::create([
+            // Persist the hosting record before calling WHM. The admin Hosting
+            // table can now show the account even if WHM or a later step fails.
+            if (!$hosting) {
+                $hosting = Hosting::create([
                     'user_id' => $order->user_id,
                     'plan_id' => $meta['plan_id'] ?? null,
                     'domain' => $hostingDomain,
@@ -129,15 +134,45 @@ class ProvisionHosting implements ShouldQueue
                     'server_hostname' => config('services.whm.hostname'),
                     'expiry_date' => now()->addMonths($months),
                     'duration' => $months,
-                    'status' => 'active',
-                    'provisioning_status' => 'completed',
+                    'status' => 'provisioning',
+                    'provisioning_status' => 'provisioning',
+                    'provisioning_error' => null,
+                ]);
+            } else {
+                $hosting->update([
+                    'plan_id' => $meta['plan_id'] ?? $hosting->plan_id,
+                    'domain_id' => $domain->id,
+                    'username' => $username,
+                    'password' => $password,
+                    'server_hostname' => config('services.whm.hostname'),
+                    'expiry_date' => $hosting->expiry_date ?: now()->addMonths($months),
+                    'duration' => $hosting->duration ?: $months,
+                    'status' => 'provisioning',
+                    'provisioning_status' => 'provisioning',
                     'provisioning_error' => null,
                 ]);
             }
 
+            $result = $createAccountService->create([
+                'username' => $username,
+                'domain' => $hostingDomain,
+                'email' => (string) ($order->user?->email ?? ''),
+                'domain_id' => $domain->id,
+                'password' => $password,
+                'plan' => $this->resolveWhmPackage($meta),
+            ]);
+
+            $this->assertWhmSuccess($result);
+
+            $hosting->update([
+                'status' => 'active',
+                'provisioning_status' => 'completed',
+                'provisioning_error' => null,
+            ]);
+
             // WHM succeeded (or hosting already existed). Preserve any domain
             // registration failures so the admin can retry only the incomplete
-            // part; the existing hosting record prevents duplicate createacct.
+            // part; the hosting row is retained throughout the process.
             $this->finishOrder(
                 $order,
                 $domainErrors,
@@ -145,6 +180,14 @@ class ProvisionHosting implements ShouldQueue
             );
         } catch (Throwable $e) {
             report($e);
+            if ($hosting) {
+                $hosting->update([
+                    'status' => 'failed',
+                    'provisioning_status' => 'failed',
+                    'provisioning_error' => $e->getMessage(),
+                ]);
+            }
+
             $errors = array_merge($domainErrors, ['WHM hosting for ' . $hostingDomain . ': ' . $e->getMessage()]);
             $order->update([
                 'provisioning_status' => 'failed',
