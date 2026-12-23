@@ -62,7 +62,6 @@ class ResellerClubDomainService
                 'nameserver_2' => $nameservers[1] ?? null,
                 'nameserver_3' => $nameservers[2] ?? null,
                 'nameserver_4' => $nameservers[3] ?? null,
-                'dns_status' => 'propagating',
             ])->save();
 
             return ['success' => true, 'response' => $data, 'nameservers' => $nameservers,
@@ -195,6 +194,7 @@ class ResellerClubDomainService
                 'nameserver_2' => $nameservers[1] ?? null,
                 'nameserver_3' => $nameservers[2] ?? null,
                 'nameserver_4' => $nameservers[3] ?? null,
+                'dns_status' => 'propagating',
             ])->save();
 
             return ['success' => true, 'response' => $data, 'nameservers' => $nameservers];
