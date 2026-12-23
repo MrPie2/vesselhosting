@@ -100,6 +100,45 @@ class AdminController
         return view('admin.orders', compact('orders'));
     }
 
+    public function retryOrderProvisioning(Order $order)
+    {
+        abort_unless($order->status === 'paid', 422, 'Only paid orders can be provisioned.');
+
+        if ($order->provisioning_status !== 'failed') {
+            return back()->with('status', 'This order is not marked as failed, so provisioning was not retried.');
+        }
+
+        $order->update([
+            'provisioning_status' => 'queued',
+            'provisioning_error' => null,
+        ]);
+
+        try {
+            ProvisionHosting::dispatchSync($order->getKey());
+        } catch (Throwable $e) {
+            Log::error('Manual order provisioning retry failed', [
+                'order' => $order->number,
+                'error' => $e->getMessage(),
+            ]);
+
+            $order->refresh();
+
+            return back()->with(
+                'status',
+                'Provisioning retry failed: ' . ($order->provisioning_error ?: $e->getMessage())
+            );
+        }
+
+        $order->refresh();
+
+        return back()->with(
+            'status',
+            $order->provisioning_status === 'completed'
+                ? 'Provisioning retry succeeded. The hosting account was created in WHM.'
+                : 'Provisioning retry finished with status: ' . (string) $order->provisioning_status . '.'
+        );
+    }
+
     public function markOrderPaidOffline(Request $request, Order $order)
     {
         $data = $request->validate([
