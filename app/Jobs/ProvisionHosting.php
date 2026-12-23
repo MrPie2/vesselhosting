@@ -120,13 +120,14 @@ class ProvisionHosting implements ShouldQueue
 
             $username = $hosting?->username ?: 'vh' . substr(hash('sha256', $order->number . $hostingDomain), 0, 10);
             $password = $hosting?->password ?: bin2hex(random_bytes(8));
+            $whmPackage = $this->resolveWhmPackage($meta);
 
             // Persist the hosting record before calling WHM. The admin Hosting
             // table can now show the account even if WHM or a later step fails.
             if (!$hosting) {
                 $hosting = Hosting::create([
                     'user_id' => $order->user_id,
-                    'plan_id' => $meta['plan_id'] ?? null,
+                    'plan_id' => $whmPackage,
                     'domain' => $hostingDomain,
                     'domain_id' => $domain->id,
                     'username' => $username,
@@ -140,7 +141,7 @@ class ProvisionHosting implements ShouldQueue
                 ]);
             } else {
                 $hosting->update([
-                    'plan_id' => $meta['plan_id'] ?? $hosting->plan_id,
+                    'plan_id' => $whmPackage,
                     'domain_id' => $domain->id,
                     'username' => $username,
                     'password' => $password,
@@ -159,7 +160,7 @@ class ProvisionHosting implements ShouldQueue
                 'email' => (string) ($order->user?->email ?? ''),
                 'domain_id' => $domain->id,
                 'password' => $password,
-                'plan' => $this->resolveWhmPackage($meta),
+                'plan' => $whmPackage,
             ]);
 
             $this->assertWhmSuccess($result);
