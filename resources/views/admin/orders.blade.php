@@ -48,9 +48,9 @@ $nameservers = $registrant['nameservers'] ?? [];
 </details>
 @endif
 @if($order->provisioning_status === 'failed')
-<form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry the failed domain registration and/or WHM hosting steps for this paid order?')">
+<form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry the failed WHM hosting provisioning step for this paid order?')">
 @csrf
-<button class="btn btn-sm btn-outline-warning" type="submit">Retry failed steps</button>
+<button class="btn btn-sm btn-outline-warning" type="submit">Retry hosting provisioning</button>
 </form>
 @endif
 @else
