@@ -36,56 +36,13 @@ class ProvisionHosting implements ShouldQueue
             'provisioning_error' => null,
         ]);
 
-        $domainErrors = [];
-        $requiresTransfer = false;
-
-        // Domain registration is independent: a registrar failure is recorded
-        // against that domain item but must never prevent WHM provisioning.
-        foreach ($order->items->where('type', 'domain') as $domainItem) {
-            $meta = $domainItem->meta ?? [];
-            $domainName = strtolower(trim((string) ($meta['domain'] ?? $domainItem->reference)));
-            $option = $meta['domain_option'] ?? 'register';
-
-            try {
-                if ($domainName === '') {
-                    throw new \RuntimeException('The paid domain order item has no domain name.');
-                }
-
-                $domain = Domain::firstOrCreate(
-                    ['user_id' => $order->user_id, 'domain' => $domainName],
-                    ['status' => 'pending']
-                );
-
-                if ($option === 'register') {
-                    if ($domain->status !== 'active') {
-                        $domainService->register(
-                            $domain,
-                            max(1, (int) ($meta['years'] ?? 1)),
-                            (array) ($meta['registrant'] ?? [])
-                        );
-                    }
-                } elseif ($option === 'transfer') {
-                    $requiresTransfer = true;
-                    if ($domain->status !== 'active') {
-                        $domain->update(['status' => 'pending_transfer']);
-                    }
-                }
-
-                unset($meta['registration_error'], $meta['registration_attempted_at']);
-                $domainItem->update(['meta' => $meta]);
-            } catch (Throwable $e) {
-                report($e);
-                $message = $domainName !== '' ? $domainName . ': ' . $e->getMessage() : $e->getMessage();
-                $domainErrors[] = $message;
-                $meta['registration_error'] = $e->getMessage();
-                $meta['registration_attempted_at'] = now()->toDateTimeString();
-                $domainItem->update(['meta' => $meta]);
-            }
-        }
+        // Domain registration is deliberately outside hosting provisioning.
+        // A customer may own the domain already or register it elsewhere.
+        // We only maintain a local domain record so WHM hosting can be linked to it.
 
         $hostingItem = $order->items->firstWhere('type', 'hosting');
         if (!$hostingItem) {
-            $this->finishOrder($order, $domainErrors, $requiresTransfer);
+            $order->update(['provisioning_status' => 'failed', 'provisioning_error' => 'The paid order has no hosting item.']);
             return;
         }
 
@@ -101,7 +58,7 @@ class ProvisionHosting implements ShouldQueue
 
             $domain = Domain::firstOrCreate(
                 ['user_id' => $order->user_id, 'domain' => $hostingDomain],
-                ['status' => ($meta['domain_option'] ?? 'existing') === 'existing' ? 'external' : 'pending']
+                ['status' => 'external']
             );
 
             $hosting = Hosting::where('user_id', $order->user_id)
@@ -110,11 +67,7 @@ class ProvisionHosting implements ShouldQueue
 
             if ($hosting && $hosting->status === 'active' && $hosting->provisioning_status === 'completed') {
                 // The hosting account is already provisioned; do not create it twice.
-                $this->finishOrder(
-                    $order,
-                    $domainErrors,
-                    $requiresTransfer || ($meta['domain_option'] ?? 'existing') === 'transfer'
-                );
+                $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
                 return;
             }
 
@@ -171,14 +124,9 @@ class ProvisionHosting implements ShouldQueue
                 'provisioning_error' => null,
             ]);
 
-            // WHM succeeded (or hosting already existed). Preserve any domain
-            // registration failures so the admin can retry only the incomplete
-            // part; the hosting row is retained throughout the process.
-            $this->finishOrder(
-                $order,
-                $domainErrors,
-                $requiresTransfer || ($meta['domain_option'] ?? 'existing') === 'transfer'
-            );
+            // Hosting completion depends only on WHM. Domain registration,
+            // transfer and DNS configuration are separate customer workflows.
+            $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
         } catch (Throwable $e) {
             report($e);
             if ($hosting) {
@@ -189,10 +137,9 @@ class ProvisionHosting implements ShouldQueue
                 ]);
             }
 
-            $errors = array_merge($domainErrors, ['WHM hosting for ' . $hostingDomain . ': ' . $e->getMessage()]);
             $order->update([
                 'provisioning_status' => 'failed',
-                'provisioning_error' => implode("\n", $errors),
+                'provisioning_error' => 'WHM hosting for ' . $hostingDomain . ': ' . $e->getMessage(),
             ]);
             throw $e;
         }
@@ -221,16 +168,6 @@ class ProvisionHosting implements ShouldQueue
         throw new \RuntimeException(
             'No WHM package is configured for this hosting plan. Set the exact cPanel package name under Admin > Hosting plans, then retry.'
         );
-    }
-
-    private function finishOrder(Order $order, array $domainErrors, bool $requiresTransfer): void
-    {
-        $order->update([
-            'provisioning_status' => !empty($domainErrors)
-                ? 'failed'
-                : ($requiresTransfer ? 'awaiting_domain' : 'completed'),
-            'provisioning_error' => !empty($domainErrors) ? implode("\n", $domainErrors) : null,
-        ]);
     }
 
     private function assertWhmSuccess(array $result): void
