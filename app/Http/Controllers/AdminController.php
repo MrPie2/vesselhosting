@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProvisionHosting;
+use App\Jobs\ProvisionDomain;
 use App\Models\Domain;
 use App\Models\DomainPrice;
 use App\Models\Hosting;
@@ -35,7 +36,7 @@ class AdminController
 
     public function domains()
     {
-        $domains = Domain::with('user')->latest()->paginate(25);
+        $domains = Domain::with(['user', 'registrationOrderItem.order'])->latest()->paginate(25);
         return view('admin.domains', compact('domains'));
     }
 
@@ -95,6 +96,36 @@ class AdminController
 
         abort_if($updated === 0, 422, 'This order has no domain registration item to update.');
         return back()->with('status', 'Registrant details saved to the paid order. You can now retry failed provisioning.');
+    }
+
+
+    public function retryDomainRegistration(Domain $domain)
+    {
+        abort_unless($domain->ownership_source === 'vesselhost', 422, 'Only domains registered through Vesselhost can be retried here.');
+
+        $item = $domain->registrationOrderItem;
+        abort_unless($item && $item->order && $item->order->status === 'paid', 422, 'The original paid domain order item could not be found.');
+
+        ProvisionDomain::dispatchSync((int) $item->getKey());
+        $domain->refresh();
+
+        return back()->with(
+            'status',
+            $domain->registration_status === 'registered'
+                ? $domain->domain . ' was registered successfully.'
+                : 'Registration did not complete: ' . ($domain->registration_error ?: $domain->registration_status)
+        );
+    }
+
+    public function markDomainExternal(Domain $domain)
+    {
+        $domain->forceFill([
+            'ownership_source' => 'external',
+            'registration_status' => 'not_required',
+            'registration_error' => null,
+        ])->save();
+
+        return back()->with('status', $domain->domain . ' marked as an externally registered domain. No registrar registration will be attempted.');
     }
 
     public function domainPrices()
@@ -157,6 +188,9 @@ class AdminController
 
         try {
             ProvisionHosting::dispatchSync($order->getKey());
+            foreach ($order->items()->where('type', 'domain')->pluck('id') as $domainItemId) {
+                ProvisionDomain::dispatchSync((int) $domainItemId);
+            }
         } catch (Throwable $e) {
             Log::error('Manual order provisioning retry failed', [
                 'order' => $order->number,
