@@ -21,10 +21,14 @@ class AdminHostingController
         ]);
 
         $domainName = strtolower(trim($data['domain']));
-        $this->whmRequest($hosting, 'modifyacct', [
-            'user' => $hosting->username,
-            'domain' => $domainName,
-        ]);
+        try {
+            $this->whmRequest($hosting, 'modifyacct', [
+                'user' => $hosting->username,
+                'domain' => $domainName,
+            ]);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         $domain = Domain::where('user_id', $hosting->user_id)
             ->where('domain', $domainName)
@@ -44,12 +48,16 @@ class AdminHostingController
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        $this->whmRequest($hosting, 'suspendacct', [
-            'user' => $hosting->username,
-            'reason' => $data['reason'],
-            'disallowun' => 0,
-            'leave-ftp-accts-enabled' => 0,
-        ]);
+        try {
+            $this->whmRequest($hosting, 'suspendacct', [
+                'user' => $hosting->username,
+                'reason' => $data['reason'],
+                'disallowun' => 0,
+                'leave-ftp-accts-enabled' => 0,
+            ]);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         $hosting->update(['status' => 'suspended']);
 
@@ -58,9 +66,13 @@ class AdminHostingController
 
     public function unsuspend(Hosting $hosting)
     {
-        $this->whmRequest($hosting, 'unsuspendacct', [
-            'user' => $hosting->username,
-        ]);
+        try {
+            $this->whmRequest($hosting, 'unsuspendacct', [
+                'user' => $hosting->username,
+            ]);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         $hosting->update(['status' => 'active']);
 
@@ -74,8 +86,12 @@ class AdminHostingController
             'nameservers.*' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
         ]);
 
-        $domain = $this->registrarDomain($hosting);
-        $domainService->setNameservers($domain, array_values($data['nameservers']));
+        try {
+            $domain = $this->registrarDomain($hosting);
+            $domainService->setNameservers($domain, array_values($data['nameservers']));
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         return back()->with('status', 'Domain nameservers updated successfully at ResellerClub.');
     }
@@ -97,7 +113,11 @@ class AdminHostingController
             $url .= '&ip=' . rawurlencode($ip);
         }
 
-        $this->registrarRequest($url);
+        try {
+            $this->registrarRequest($url);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         return back()->with('status', 'Glue record registered successfully at the domain registry.');
     }
@@ -115,7 +135,11 @@ class AdminHostingController
         $query['ip'] = $data['ip'];
 
         $url = $this->registrarBaseUrl() . '/domains/delete-cns-ip.json?' . http_build_query($query);
-        $this->registrarRequest($url);
+        try {
+            $this->registrarRequest($url);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         return back()->with('status', 'Glue record IP address removed successfully.');
     }
@@ -138,10 +162,12 @@ class AdminHostingController
             'sixty_day_lock_optout' => ['nullable', 'boolean'],
         ]);
 
-        $domain = $this->registrarDomain($hosting);
-        $auth = $this->registrarAuthQuery($domain);
-
-        $contact = $auth + [
+        try {
+            $domain = $this->registrarDomain($hosting);
+            $auth = $this->registrarAuthQuery($domain);
+            $contact = [
+            'auth-userid' => (string) config('services.resellerclub.user_id'),
+            'api-key' => (string) config('services.resellerclub.api_key'),
             'name' => $data['name'],
             'company' => trim((string) ($data['company'] ?? '')) ?: 'N/A',
             'email' => $data['email'],
@@ -199,31 +225,41 @@ class AdminHostingController
             $association['sixty-day-lock-optout'] = 'true';
         }
 
-        $result = $this->registrarRequest(
+        $this->registrarRequest(
             $this->registrarBaseUrl() . '/domains/modify-contact.json?' . http_build_query($association)
         );
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         return back()->with('status', 'New registrant contact submitted to ResellerClub. Check the registrar action status and any approval emails before treating the change as complete.');
     }
 
     public function resendVerificationEmail(Hosting $hosting)
     {
-        $domain = $this->registrarDomain($hosting);
-        $query = $this->registrarAuthQuery($domain);
-
-        $this->registrarRequest(
-            $this->registrarBaseUrl() . '/domains/raa/resend-verification.json?' .
-            http_build_query($query)
-        );
+        try {
+            $domain = $this->registrarDomain($hosting);
+            $query = $this->registrarAuthQuery($domain);
+            $this->registrarRequest(
+                $this->registrarBaseUrl() . '/domains/raa/resend-verification.json?' .
+                http_build_query($query)
+            );
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         return back()->with('status', 'Registrant verification email resend request accepted by ResellerClub.');
     }
 
     public function accountInfo(Hosting $hosting)
     {
-        $whm = $this->whmRequest($hosting, 'accountsummary', [
-            'user' => $hosting->username,
-        ]);
+        try {
+            $whm = $this->whmRequest($hosting, 'accountsummary', [
+                'user' => $hosting->username,
+            ]);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
 
         $registrar = null;
         try {
@@ -238,6 +274,12 @@ class AdminHostingController
         }
 
         return view('admin.hosting-account-info', compact('hosting', 'whm', 'registrar'));
+    }
+
+    private function providerFailure(Throwable $e)
+    {
+        report($e);
+        return back()->withErrors(['hosting_action' => $e->getMessage()]);
     }
 
     private function whmRequest(Hosting $hosting, string $function, array $parameters): array
