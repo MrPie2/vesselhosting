@@ -63,6 +63,46 @@ class AdminHostingController
         return back()->with('status', 'Hosting account suspended successfully.');
     }
 
+
+    public function terminate(Hosting $hosting)
+    {
+        if (strtolower((string) $hosting->status) !== 'suspended') {
+            return back()->withErrors([
+                'hosting_action' => 'Suspend this hosting account successfully before terminating it.',
+            ]);
+        }
+
+        if (strtolower((string) $hosting->provisioning_status) === 'terminated') {
+            return back()->withErrors([
+                'hosting_action' => 'This hosting account has already been terminated.',
+            ]);
+        }
+
+        if (!$hosting->username) {
+            return back()->withErrors([
+                'hosting_action' => 'Cannot terminate this account because its cPanel username is missing.',
+            ]);
+        }
+
+        try {
+            $this->whmRequest($hosting, 'removeacct', [
+                'user' => $hosting->username,
+            ]);
+        } catch (Throwable $e) {
+            return $this->providerFailure($e);
+        }
+
+        // Keep the local record for order history and audit purposes.
+        // The cPanel account itself has been removed from WHM.
+        $hosting->update([
+            'status' => 'terminated',
+            'provisioning_status' => 'terminated',
+            'provisioning_error' => null,
+        ]);
+
+        return back()->with('status', 'Hosting account permanently terminated in WHM. The local record has been retained for history.');
+    }
+
     public function unsuspend(Hosting $hosting)
     {
         try {
