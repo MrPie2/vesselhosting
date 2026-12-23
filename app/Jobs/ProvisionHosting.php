@@ -200,6 +200,12 @@ class ProvisionHosting implements ShouldQueue
 
     private function resolveWhmPackage(array $meta): string
     {
+        // Use the package captured when the customer placed the order.
+        // This prevents later plan edits from changing an existing order.
+        $snapshot = trim((string) ($meta['cpanel_planid'] ?? ''));
+        if ($snapshot !== '') return $snapshot;
+
+        // Older orders did not snapshot the WHM package.
         $plan = !empty($meta['plan_id']) ? \App\Models\Plan::find($meta['plan_id']) : null;
         $package = trim((string) ($plan?->cpanel_planid ?? $plan?->cpanel_package ?? ''));
 
