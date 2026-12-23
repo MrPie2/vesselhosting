@@ -156,7 +156,7 @@ class ProvisionHosting implements ShouldQueue
     private function resolveWhmPackage(array $meta): string
     {
         $plan = !empty($meta['plan_id']) ? \App\Models\Plan::find($meta['plan_id']) : null;
-        $package = trim((string) ($plan?->cpanel_package ?? ''));
+        $package = trim((string) ($plan?->cpanel_planid ?? $plan?->cpanel_package ?? ''));
 
         // Older orders stored the public display title in cpanel_plan.
         // Never send that title to WHM when a mapped package is now configured.
