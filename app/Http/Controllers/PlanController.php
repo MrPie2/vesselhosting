@@ -9,10 +9,14 @@ class PlanController
 {
  public function index(){
     $hosting_plan = Plan::get();
-    return view('/dashboard/products/index', compact('hosting_plan'));
+    $ngnRate = (float) config('services.paystack.ngn_per_usd', 1398.59);
+    $currency = config('services.paystack.currency', 'NGN');
+    return view('/dashboard/products/index', compact('hosting_plan', 'ngnRate', 'currency'));
  }
  public function single_prod($id){
-    $plan = Plan::where('id',$id)->first();
-    return view('/dashboard/products/single-product', compact('plan'));
- }   
+    $plan = Plan::where('id',$id)->firstOrFail();
+    $ngnRate = (float) config('services.paystack.ngn_per_usd', 1398.59);
+    $currency = config('services.paystack.currency', 'NGN');
+    return view('/dashboard/products/single-product', compact('plan', 'ngnRate', 'currency'));
+ }
 }
