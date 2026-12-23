@@ -13,7 +13,7 @@
 <div class="small text-secondary mb-2">Payment: <span class="text-dark">{{ $order->status }}</span></div>
 <div class="small text-secondary mb-4">Provisioning: <span class="text-dark">{{ str_replace('_',' ',$order->provisioning_status) }}</span></div>
 @if($order->provisioning_error)<div class="alert alert-danger small">{{ $order->provisioning_error }}</div>@endif
-@if($order->status === 'pending')
+@if(in_array($order->status, ['pending', 'payment_failed'], true))
 <button id="pay" class="btn btn-vh w-100">Pay {{ $order->currency }} {{ number_format($order->total,2) }}</button>
 <div id="paymsg" class="small text-secondary mt-2"></div>
 @endif
@@ -21,7 +21,7 @@
 @if($order->status === 'paid' || $order->status === 'completed')
 <div class="alert alert-success mt-4">Payment confirmed. Provisioning runs automatically in the background. You can safely leave this page.</div>
 @endif
-@if($order->status === 'pending')
+@if(in_array($order->status, ['pending', 'payment_failed'], true))
 <script>
 document.getElementById('pay')?.addEventListener('click', async () => {
   const btn=document.getElementById('pay'), msg=document.getElementById('paymsg');
