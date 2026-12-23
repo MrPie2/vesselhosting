@@ -38,7 +38,8 @@ class ProvisionHosting implements ShouldQueue
 
         $hostingItem = $order->items->firstWhere('type', 'hosting');
         if (!$hostingItem) {
-            $order->update(['provisioning_status' => 'failed', 'provisioning_error' => 'The paid order has no hosting item.']);
+            // Domain-only orders have their own independent domain workflow.
+            $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
             return;
         }
 
@@ -54,8 +55,19 @@ class ProvisionHosting implements ShouldQueue
 
             $domain = Domain::firstOrCreate(
                 ['user_id' => $order->user_id, 'domain' => $hostingDomain],
-                ['status' => 'external']
+                [
+                    'status' => 'external',
+                    'ownership_source' => ($meta['domain_option'] ?? 'existing') === 'existing' ? 'external' : 'unknown',
+                    'registration_status' => ($meta['domain_option'] ?? 'existing') === 'existing' ? 'not_required' : 'unknown',
+                ]
             );
+
+            if (($meta['domain_option'] ?? 'existing') === 'existing') {
+                $domain->forceFill([
+                    'ownership_source' => 'external',
+                    'registration_status' => 'not_required',
+                ])->save();
+            }
 
             $hosting = Hosting::where('user_id', $order->user_id)
                 ->where('domain', $hostingDomain)
