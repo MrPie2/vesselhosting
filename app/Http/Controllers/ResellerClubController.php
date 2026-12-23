@@ -22,7 +22,7 @@ class ResellerClubController
                 : '';
             $price = DomainPrice::forTld($tld)->where('active', true)->first();
 
-            $result['price'] = $price ? CurrencyConverter::toNgn((float) $price->registration_price) : null;
+            $result['price'] = $price ? CurrencyConverter::fromUsd((float) $price->registration_price) : null;
             $result['price_configured'] = (bool) $price;
         }
 
@@ -47,7 +47,7 @@ class ResellerClubController
                 return [
                     'domain' => $name,
                     'tld' => $tld,
-                    'price' => CurrencyConverter::toNgn((float) $price->registration_price),
+                    'price' => CurrencyConverter::fromUsd((float) $price->registration_price),
                 ];
             })
             ->filter()
