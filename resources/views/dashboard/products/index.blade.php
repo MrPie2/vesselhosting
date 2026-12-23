@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const selected = data.domain || domain;
-            const price = data.price_configured ? '{{ config('services.paystack.currency', 'USD') }} ' + Number(data.price || 0).toFixed(2) + ' / year' : 'Price not configured';
+            const price = data.price_configured ? '{{ $currency }} ' + Number(data.price || 0).toFixed(2) + ' / year' : 'Price not configured';
 
             result.innerHTML = '<div class="card border-0 shadow-sm"><div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">' +
                 '<div><span class="badge bg-success-subtle text-success mb-2">Available</span><h5 class="fw-bold mb-1">' + selected + '</h5><div class="text-muted small">' + price + '</div></div>' +
