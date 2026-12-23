@@ -163,7 +163,7 @@ class PaymentController
                 'provisioning_error' => null,
             ]);
 
-            ProvisionHosting::dispatch($order->id);
+            ProvisionHosting::dispatch($order->id)->afterCommit();
         });
 
         Log::info('Paid order queued for hosting provisioning', [
