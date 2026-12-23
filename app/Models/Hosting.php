@@ -30,7 +30,7 @@ class Hosting extends Model
 
     public function plan(): BelongsTo
     {
-        return $this->belongsTo(Plan::class, 'plan_id');
+        return $this->belongsTo(Plan::class, 'plan_id', 'cpanel_planid');
     }
 
     /**
