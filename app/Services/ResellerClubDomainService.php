@@ -9,57 +9,40 @@ use Throwable;
 
 class ResellerClubDomainService
 {
-    public function register(Domain $domain, int $years = 1): array
+    public function register(Domain $domain, int $years = 1, array $registrant = []): array
     {
         $userId = (string) config('services.resellerclub.user_id');
         $apiKey = (string) config('services.resellerclub.api_key');
-        $customerId = (string) config('services.resellerclub.customer_id');
-        $contactId = (string) config('services.resellerclub.contact_id');
         $url = rtrim((string) (config('services.resellerclub.url') ?: 'https://httpapi.com/api'), '/');
 
-        if ($userId === '' || $apiKey === '' || $customerId === '' || $contactId === '') {
-            throw new RuntimeException('ResellerClub domain registration is not configured. Set RESELLERCLUB_CUSTOMER_ID and RESELLERCLUB_CONTACT_ID.');
+        if ($userId === '' || $apiKey === '') {
+            throw new RuntimeException('ResellerClub API credentials are missing. Check RESELLERCLUB_USER_ID and RESELLERCLUB_API_KEY.');
         }
 
         $nameservers = config('services.resellerclub.nameservers', []);
-        $nameservers = is_array($nameservers)
-            ? array_values(array_filter($nameservers, fn ($ns) => is_string($ns) && trim($ns) !== ''))
-            : [];
-
-        $query = [
-            'auth-userid' => $userId,
-            'api-key' => $apiKey,
-            'domain-name' => strtolower(trim($domain->domain)),
-            'customer-id' => $customerId,
-            'reg-contact-id' => $contactId,
-            'admin-contact-id' => $contactId,
-            'tech-contact-id' => $contactId,
-            'billing-contact-id' => $contactId,
-            'invoice-option' => 'NoInvoice',
-            'years' => max(1, $years),
-        ];
-
-        if (empty($nameservers)) {
-            throw new RuntimeException('No nameservers are configured for domain registration. Set RESELLERCLUB_NAMESERVERS.');
-        }
-
-        $queryString = http_build_query($query);
-        foreach ($nameservers as $nameserver) {
-            $queryString .= '&ns=' . rawurlencode(trim($nameserver));
+        $nameservers = is_array($nameservers) ? array_values(array_filter(array_map('trim', $nameservers))) : [];
+        if (count($nameservers) < 2) {
+            throw new RuntimeException('At least two Vesselhost nameservers must be configured in RESELLERCLUB_NAMESERVERS.');
         }
 
         try {
-            $response = Http::timeout(30)->acceptJson()->post($url . '/domains/register.json?' . $queryString);
+            $ids = $this->resolveCustomerAndContact($registrant, $url, $userId, $apiKey);
+            $query = [
+                'auth-userid' => $userId, 'api-key' => $apiKey,
+                'domain-name' => strtolower(trim($domain->domain)),
+                'customer-id' => $ids['customer_id'],
+                'reg-contact-id' => $ids['contact_id'],
+                'admin-contact-id' => $ids['contact_id'],
+                'tech-contact-id' => $ids['contact_id'],
+                'billing-contact-id' => $ids['contact_id'],
+                'invoice-option' => 'NoInvoice', 'years' => max(1, $years),
+                'auto-renew' => 'false', 'ns' => $nameservers,
+            ];
+            $response = Http::timeout(45)->acceptJson()->asForm()->post($url . '/domains/register.json', $query);
             $data = $response->json();
-
-            if ($response->failed()) {
+            if ($response->failed() || (is_array($data) && strtoupper((string) ($data['status'] ?? '')) === 'ERROR')) {
                 throw new RuntimeException($this->providerMessage($response->status(), $response->body()));
             }
-
-            if (is_array($data) && strtoupper((string) ($data['status'] ?? '')) === 'ERROR') {
-                throw new RuntimeException('ResellerClub API error: ' . ($data['message'] ?? $data['error'] ?? 'Domain registration was rejected.'));
-            }
-
             if (!is_array($data) && !is_string($data)) {
                 throw new RuntimeException('ResellerClub returned an invalid domain registration response.');
             }
@@ -67,20 +50,68 @@ class ResellerClubDomainService
             $domain->forceFill([
                 'status' => 'active',
                 'expiry_date' => now()->addYears(max(1, $years)),
-                'reseller_order_id' => $data['entityid'] ?? $data['order-id'] ?? null,
+                'reseller_order_id' => is_array($data) ? ($data['entityid'] ?? $data['order-id'] ?? null) : null,
                 'nameserver_1' => $nameservers[0] ?? null,
                 'nameserver_2' => $nameservers[1] ?? null,
                 'nameserver_3' => $nameservers[2] ?? null,
                 'nameserver_4' => $nameservers[3] ?? null,
             ])->save();
 
-            return ['success' => true, 'response' => $data, 'nameservers' => $nameservers];
+            return ['success' => true, 'response' => $data, 'nameservers' => $nameservers,
+                'customer_id' => $ids['customer_id'], 'contact_id' => $ids['contact_id']];
         } catch (Throwable $e) {
             report($e);
-            throw $e instanceof RuntimeException
-                ? $e
-                : new RuntimeException('Unable to register domain with ResellerClub: ' . $e->getMessage(), 0, $e);
+            throw $e instanceof RuntimeException ? $e : new RuntimeException('Unable to register domain with ResellerClub: ' . $e->getMessage(), 0, $e);
         }
+    }
+
+    private function resolveCustomerAndContact(array $d, string $url, string $userId, string $apiKey): array
+    {
+        foreach (['name','email','address_line_1','city','state','country','zipcode','phone_cc','phone'] as $key) {
+            if (empty($d[$key])) throw new RuntimeException('Domain registrant details are incomplete. Return to checkout and complete all required fields.');
+        }
+
+        $auth = ['auth-userid' => $userId, 'api-key' => $apiKey];
+        $email = strtolower(trim($d['email']));
+        $lookup = Http::timeout(30)->acceptJson()->get($url . '/customers/details.json', $auth + ['username' => $email]);
+        $lookupData = $lookup->json();
+        $customerId = is_array($lookupData) ? ($lookupData['customerid'] ?? $lookupData['customer-id'] ?? null) : null;
+
+        if (!$customerId) {
+            $signup = $auth + [
+                'username' => $email, 'passwd' => bin2hex(random_bytes(18)),
+                'name' => $d['name'], 'company' => trim((string) ($d['company'] ?? '')) ?: 'N/A',
+                'address-line-1' => $d['address_line_1'], 'city' => $d['city'],
+                'state' => $d['state'], 'country' => strtoupper($d['country']),
+                'zipcode' => $d['zipcode'], 'phone-cc' => preg_replace('/\D+/', '', $d['phone_cc']),
+                'phone' => preg_replace('/\D+/', '', $d['phone']), 'lang-pref' => 'en',
+            ];
+            $created = Http::timeout(45)->acceptJson()->asForm()->post($url . '/customers/v2/signup.json', $signup);
+            $createdData = $created->json();
+            if ($created->failed() || (is_array($createdData) && strtoupper((string) ($createdData['status'] ?? '')) === 'ERROR')) {
+                throw new RuntimeException('ResellerClub customer creation failed: ' . (is_array($createdData) ? ($createdData['message'] ?? 'Unknown provider error.') : $created->body()));
+            }
+            $customerId = is_array($createdData) ? ($createdData['customerid'] ?? $createdData['customer-id'] ?? $createdData['entityid'] ?? null) : (is_numeric($createdData) ? $createdData : null);
+            if (!$customerId) throw new RuntimeException('ResellerClub did not return the new customer ID.');
+        }
+
+        $contact = $auth + [
+            'name' => $d['name'], 'company' => trim((string) ($d['company'] ?? '')) ?: 'N/A',
+            'email' => $email, 'address-line-1' => $d['address_line_1'],
+            'city' => $d['city'], 'country' => strtoupper($d['country']), 'zipcode' => $d['zipcode'],
+            'phone-cc' => preg_replace('/\D+/', '', $d['phone_cc']),
+            'phone' => preg_replace('/\D+/', '', $d['phone']), 'customer-id' => $customerId, 'type' => 'Contact',
+        ];
+        if (!empty($d['address_line_2'])) $contact['address-line-2'] = $d['address_line_2'];
+        $createdContact = Http::timeout(45)->acceptJson()->asForm()->post($url . '/contacts/add.json', $contact);
+        $contactData = $createdContact->json();
+        if ($createdContact->failed() || (is_array($contactData) && strtoupper((string) ($contactData['status'] ?? '')) === 'ERROR')) {
+            throw new RuntimeException('ResellerClub registrant contact creation failed: ' . (is_array($contactData) ? ($contactData['message'] ?? 'Unknown provider error.') : $createdContact->body()));
+        }
+        $contactId = is_array($contactData) ? ($contactData['contactid'] ?? $contactData['contact-id'] ?? $contactData['entityid'] ?? null) : (is_numeric($contactData) ? $contactData : null);
+        if (!$contactId) throw new RuntimeException('ResellerClub did not return the new registrant contact ID.');
+
+        return ['customer_id' => (string) $customerId, 'contact_id' => (string) $contactId];
     }
 
     public function setNameservers(Domain $domain, array $nameservers): array
