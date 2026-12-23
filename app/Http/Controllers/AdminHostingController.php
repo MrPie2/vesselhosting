@@ -6,6 +6,7 @@ use App\Models\Domain;
 use App\Models\Hosting;
 use App\Services\ResellerClubDomainService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -29,14 +30,28 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
-        $domain = Domain::where('user_id', $hosting->user_id)
-            ->where('domain', $domainName)
-            ->first();
+        // A primary-domain change must also have a matching Domain record so
+        // admin/customer domain views and the hosting relationship stay aligned.
+        // Do not rename the previous Domain row: it may represent a real
+        // registrar registration with its own order ID and lifecycle.
+        DB::transaction(function () use ($hosting, $domainName) {
+            $domain = Domain::firstOrCreate(
+                [
+                    'user_id' => $hosting->user_id,
+                    'domain' => $domainName,
+                ],
+                [
+                    'status' => 'external',
+                    'ownership_source' => 'external',
+                    'registration_status' => 'not_required',
+                ]
+            );
 
-        $hosting->update([
-            'domain' => $domainName,
-            'domain_id' => $domain?->id,
-        ]);
+            $hosting->update([
+                'domain' => $domainName,
+                'domain_id' => $domain->id,
+            ]);
+        });
 
         return back()->with('status', 'Primary domain changed successfully in WHM and Vesselhost.');
     }
