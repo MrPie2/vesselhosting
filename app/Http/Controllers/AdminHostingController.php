@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Domain;
+use App\Models\Hosting;
+use App\Services\ResellerClubDomainService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+class AdminHostingController
+{
+    public function changePrimaryDomain(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'domain' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
+        ]);
+
+        $domainName = strtolower(trim($data['domain']));
+        $this->whmRequest($hosting, 'modifyacct', [
+            'user' => $hosting->username,
+            'domain' => $domainName,
+        ]);
+
+        $domain = Domain::where('user_id', $hosting->user_id)
+            ->where('domain', $domainName)
+            ->first();
+
+        $hosting->update([
+            'domain' => $domainName,
+            'domain_id' => $domain?->id,
+        ]);
+
+        return back()->with('status', 'Primary domain changed successfully in WHM and Vesselhost.');
+    }
+
+    public function suspend(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $this->whmRequest($hosting, 'suspendacct', [
+            'user' => $hosting->username,
+            'reason' => $data['reason'],
+            'disallowun' => 0,
+            'leave-ftp-accts-enabled' => 0,
+        ]);
+
+        $hosting->update(['status' => 'suspended']);
+
+        return back()->with('status', 'Hosting account suspended successfully.');
+    }
+
+    public function unsuspend(Hosting $hosting)
+    {
+        $this->whmRequest($hosting, 'unsuspendacct', [
+            'user' => $hosting->username,
+        ]);
+
+        $hosting->update(['status' => 'active']);
+
+        return back()->with('status', 'Hosting account unsuspended successfully.');
+    }
+
+    public function updateNameservers(Request $request, Hosting $hosting, ResellerClubDomainService $domainService)
+    {
+        $data = $request->validate([
+            'nameservers' => ['required', 'array', 'min:2', 'max:4'],
+            'nameservers.*' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
+        ]);
+
+        $domain = $this->registrarDomain($hosting);
+        $domainService->setNameservers($domain, array_values($data['nameservers']));
+
+        return back()->with('status', 'Domain nameservers updated successfully at ResellerClub.');
+    }
+
+    public function setGlueRecords(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'hostname' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
+            'ips' => ['required', 'array', 'min:1', 'max:8'],
+            'ips.*' => ['required', 'ip'],
+        ]);
+
+        $domain = $this->registrarDomain($hosting);
+        $query = $this->registrarAuthQuery($domain);
+        $query['cns'] = strtolower($data['hostname']);
+
+        $url = $this->registrarBaseUrl() . '/domains/add-cns.json?' . http_build_query($query);
+        foreach ($data['ips'] as $ip) {
+            $url .= '&ip=' . rawurlencode($ip);
+        }
+
+        $this->registrarRequest($url);
+
+        return back()->with('status', 'Glue record registered successfully at the domain registry.');
+    }
+
+    public function removeGlueRecords(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'hostname' => ['required', 'string', 'max:253'],
+            'ip' => ['required', 'ip'],
+        ]);
+
+        $domain = $this->registrarDomain($hosting);
+        $query = $this->registrarAuthQuery($domain);
+        $query['cns'] = strtolower(trim($data['hostname']));
+        $query['ip'] = $data['ip'];
+
+        $url = $this->registrarBaseUrl() . '/domains/delete-cns-ip.json?' . http_build_query($query);
+        $this->registrarRequest($url);
+
+        return back()->with('status', 'Glue record IP address removed successfully.');
+    }
+
+    public function updateRegistrant(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'company' => ['nullable', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'address_line_1' => ['required', 'string', 'max:64'],
+            'address_line_2' => ['nullable', 'string', 'max:64'],
+            'city' => ['required', 'string', 'max:64'],
+            'state' => ['required', 'string', 'max:64'],
+            'country' => ['required', 'string', 'size:2'],
+            'zipcode' => ['required', 'string', 'max:16'],
+            'phone_cc' => ['required', 'regex:/^[0-9]{1,3}$/'],
+            'phone' => ['required', 'regex:/^[0-9]{4,13}$/'],
+            'authorization' => ['required', 'in:required,designated_agent'],
+            'sixty_day_lock_optout' => ['nullable', 'boolean'],
+        ]);
+
+        $domain = $this->registrarDomain($hosting);
+        $auth = $this->registrarAuthQuery($domain);
+
+        $contact = $auth + [
+            'name' => $data['name'],
+            'company' => trim((string) ($data['company'] ?? '')) ?: 'N/A',
+            'email' => $data['email'],
+            'address-line-1' => $data['address_line_1'],
+            'city' => $data['city'],
+            'state' => $data['state'],
+            'country' => strtoupper($data['country']),
+            'zipcode' => $data['zipcode'],
+            'phone-cc' => $data['phone_cc'],
+            'phone' => $data['phone'],
+            'customer-id' => (string) config('services.resellerclub.customer_id'),
+            'type' => 'Contact',
+        ];
+
+        if (!empty($data['address_line_2'])) {
+            $contact['address-line-2'] = $data['address_line_2'];
+        }
+
+        $contactResponse = Http::timeout(30)->acceptJson()->post(
+            $this->registrarBaseUrl() . '/contacts/add.json?' . http_build_query($contact)
+        );
+
+        $contactId = $contactResponse->json();
+        if ($contactResponse->failed() || !is_numeric($contactId)) {
+            throw new RuntimeException($this->registrarError($contactResponse->json(), $contactResponse->body()));
+        }
+
+        // ResellerClub requires a new contact to be created and associated;
+        // its legacy contact-modification endpoint is deprecated.
+        $orderDetails = $this->registrarRequest(
+            $this->registrarBaseUrl() . '/domains/details.json?' .
+            http_build_query($auth + ['options' => 'ContactIds'])
+        );
+
+        $registrantId = data_get($orderDetails, 'registrantcontactid');
+        $adminId = data_get($orderDetails, 'admincontactid');
+        $techId = data_get($orderDetails, 'techcontactid');
+        $billingId = data_get($orderDetails, 'billingcontactid');
+
+        if (!$registrantId || !$adminId || !$techId || !$billingId) {
+            throw new RuntimeException('ResellerClub did not return all existing contact IDs. The new contact was created but has not been attached to the domain.');
+        }
+
+        $association = $auth + [
+            'reg-contact-id' => (string) $contactId,
+            'admin-contact-id' => (string) $adminId,
+            'tech-contact-id' => (string) $techId,
+            'billing-contact-id' => (string) $billingId,
+        ];
+
+        if ($data['authorization'] === 'designated_agent') {
+            $association['designated-agent'] = 'true';
+        } elseif ($request->boolean('sixty_day_lock_optout')) {
+            $association['sixty-day-lock-optout'] = 'true';
+        }
+
+        $result = $this->registrarRequest(
+            $this->registrarBaseUrl() . '/domains/modify-contact.json?' . http_build_query($association)
+        );
+
+        return back()->with('status', 'New registrant contact submitted to ResellerClub. Check the registrar action status and any approval emails before treating the change as complete.');
+    }
+
+    public function resendVerificationEmail(Hosting $hosting)
+    {
+        $domain = $this->registrarDomain($hosting);
+        $query = $this->registrarAuthQuery($domain);
+
+        $this->registrarRequest(
+            $this->registrarBaseUrl() . '/domains/raa/resend-verification.json?' .
+            http_build_query($query)
+        );
+
+        return back()->with('status', 'Registrant verification email resend request accepted by ResellerClub.');
+    }
+
+    public function accountInfo(Hosting $hosting)
+    {
+        $whm = $this->whmRequest($hosting, 'accountsummary', [
+            'user' => $hosting->username,
+        ]);
+
+        $registrar = null;
+        try {
+            $domain = $this->registrarDomain($hosting);
+            $registrar = $this->registrarRequest(
+                $this->registrarBaseUrl() . '/domains/details.json?' .
+                http_build_query($this->registrarAuthQuery($domain) + ['options' => 'All'])
+            );
+        } catch (Throwable $e) {
+            $registrar = ['lookup_error' => $e->getMessage()];
+        }
+
+        return view('admin.hosting-account-info', compact('hosting', 'whm', 'registrar'));
+    }
+
+    private function whmRequest(Hosting $hosting, string $function, array $parameters): array
+    {
+        $hostname = trim((string) ($hosting->server_hostname ?: config('services.whm.hostname')));
+        $username = (string) config('services.whm.username');
+        $token = (string) config('services.whm.token');
+
+        if ($hostname === '' || $username === '' || $token === '') {
+            throw new RuntimeException('WHM is not configured for this hosting server.');
+        }
+
+        $hostname = preg_replace('#^https?://#i', '', $hostname);
+        $hostname = preg_replace('/:2087$/', '', $hostname);
+
+        $response = Http::withHeaders([
+            'Authorization' => 'whm ' . $username . ':' . $token,
+            'Accept' => 'application/json',
+        ])->timeout(30)->get(
+            'https://' . $hostname . ':2087/json-api/' . $function,
+            ['api.version' => 1] + $parameters
+        );
+
+        $result = $response->json();
+        if ($response->failed() || !is_array($result)) {
+            throw new RuntimeException('WHM ' . $function . ' request failed: ' . ($response->body() ?: 'Invalid response.'));
+        }
+
+        if ((int) data_get($result, 'metadata.result', 1) !== 1) {
+            throw new RuntimeException((string) data_get($result, 'metadata.reason', 'WHM rejected the request.'));
+        }
+
+        return $result;
+    }
+
+    private function registrarDomain(Hosting $hosting): Domain
+    {
+        $domain = $hosting->domainRelation;
+        if (!$domain && $hosting->domain) {
+            $domain = Domain::where('user_id', $hosting->user_id)
+                ->where('domain', $hosting->domain)
+                ->first();
+        }
+
+        if (!$domain || !$domain->reseller_order_id) {
+            throw new RuntimeException('This hosting account is not linked to a ResellerClub domain order. Registrar actions are unavailable until the domain order is linked.');
+        }
+
+        return $domain;
+    }
+
+    private function registrarAuthQuery(Domain $domain): array
+    {
+        $userId = (string) config('services.resellerclub.user_id');
+        $apiKey = (string) config('services.resellerclub.api_key');
+
+        if ($userId === '' || $apiKey === '') {
+            throw new RuntimeException('ResellerClub API credentials are not configured.');
+        }
+
+        return [
+            'auth-userid' => $userId,
+            'api-key' => $apiKey,
+            'order-id' => (string) $domain->reseller_order_id,
+        ];
+    }
+
+    private function registrarBaseUrl(): string
+    {
+        $url = rtrim((string) (config('services.resellerclub.url') ?: 'https://httpapi.com/api'), '/');
+        return $url;
+    }
+
+    private function registrarRequest(string $url): array|string|bool
+    {
+        $response = Http::timeout(30)->acceptJson()->post($url);
+        $data = $response->json();
+
+        if ($response->failed()) {
+            throw new RuntimeException($this->registrarError($data, $response->body()));
+        }
+
+        if (is_array($data) && strtoupper((string) ($data['status'] ?? '')) === 'ERROR') {
+            throw new RuntimeException($this->registrarError($data, $response->body()));
+        }
+
+        if ($data === null) {
+            $body = trim($response->body());
+            if ($body === 'true' || $body === '1') return true;
+            if ($body === 'false' || $body === '0') {
+                throw new RuntimeException('ResellerClub did not complete the requested operation.');
+            }
+            throw new RuntimeException('ResellerClub returned an invalid response: ' . substr($body, 0, 1000));
+        }
+
+        return $data;
+    }
+
+    private function registrarError(mixed $data, string $body): string
+    {
+        if (is_array($data)) {
+            $message = $data['message'] ?? $data['error'] ?? null;
+            if (is_string($message) && trim($message) !== '') {
+                return 'ResellerClub API error: ' . trim($message);
+            }
+        }
+
+        return 'ResellerClub API error: ' . substr(trim($body), 0, 1500);
+    }
+}
