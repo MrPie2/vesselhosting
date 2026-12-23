@@ -177,6 +177,10 @@ class AdminController
             $lockedOrder->update([
                 'status' => 'paid',
                 'payment_reference' => $paystackReference,
+                'offline_payment_method' => $data['method'],
+                'offline_payment_reference' => $data['reference'] ?? null,
+                'offline_payment_note' => $data['note'] ?? null,
+                'offline_payment_recorded_by' => $request->user()->id,
                 'paid_at' => $data['received_at'],
                 'provisioning_status' => 'queued',
                 'provisioning_error' => null,
