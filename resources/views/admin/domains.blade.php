@@ -42,7 +42,7 @@
             $dnsColor = match($dns) {
                 'active' => 'success',
                 'failed' => 'danger',
-                'pending', 'propagating' => 'warning',
+                'pending', 'propagating', 'submitted' => 'warning',
                 default => 'secondary',
             };
         @endphp
