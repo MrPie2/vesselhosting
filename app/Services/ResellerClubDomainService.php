@@ -63,7 +63,7 @@ class ResellerClubDomainService
                 'status' => 'active',
                 'registration_status' => 'registered',
                 'registration_error' => null,
-                'dns_status' => 'propagating',
+                'dns_status' => 'submitted',
                 'expiry_date' => now()->addYears(max(1, $years)),
                 'reseller_order_id' => (string) $resellerOrderId,
                 'nameserver_1' => $nameservers[0] ?? null,
