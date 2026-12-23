@@ -88,6 +88,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('/hosting/{hosting}/primary-domain',[AdminHostingController::class,'changePrimaryDomain'])->name('hosting.primary-domain');
     Route::post('/hosting/{hosting}/suspend',[AdminHostingController::class,'suspend'])->name('hosting.suspend');
     Route::post('/hosting/{hosting}/unsuspend',[AdminHostingController::class,'unsuspend'])->name('hosting.unsuspend');
+    Route::delete('/hosting/{hosting}/terminate',[AdminHostingController::class,'terminate'])->name('hosting.terminate');
     Route::post('/hosting/{hosting}/nameservers',[AdminHostingController::class,'updateNameservers'])->name('hosting.nameservers');
     Route::post('/hosting/{hosting}/glue-records',[AdminHostingController::class,'setGlueRecords'])->name('hosting.glue-records.store');
     Route::delete('/hosting/{hosting}/glue-records',[AdminHostingController::class,'removeGlueRecords'])->name('hosting.glue-records.destroy');
