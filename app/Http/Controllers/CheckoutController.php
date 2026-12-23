@@ -248,7 +248,7 @@ class CheckoutController
                     ],
                 ]);
 
-                if ($item['domain_price'] > 0 && in_array($item['domain_option'], ['register', 'transfer'], true)) {
+                if (in_array($item['domain_option'], ['register', 'transfer'], true)) {
                     $order->items()->create([
                         'type' => 'domain',
                         'description' => ucfirst($item['domain_option']) . ' domain · ' . $item['domain'],
