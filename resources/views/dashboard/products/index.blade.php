@@ -64,7 +64,7 @@
                         <div class="mb-4">
 
                             <span class="display-6 fw-bold">
-                                ${{ $plan->amount }}
+                                {{ $currency }} {{ number_format($plan->amount * $ngnRate, 2) }}
                             </span>
 
                             <span class="text-muted">
