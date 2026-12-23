@@ -173,7 +173,8 @@ class AdminHostingController
         // its legacy contact-modification endpoint is deprecated.
         $orderDetails = $this->registrarRequest(
             $this->registrarBaseUrl() . '/domains/details.json?' .
-            http_build_query($auth + ['options' => 'ContactIds'])
+            http_build_query($auth + ['options' => 'ContactIds']),
+            'GET'
         );
 
         $registrantId = data_get($orderDetails, 'registrantcontactid');
@@ -229,7 +230,8 @@ class AdminHostingController
             $domain = $this->registrarDomain($hosting);
             $registrar = $this->registrarRequest(
                 $this->registrarBaseUrl() . '/domains/details.json?' .
-                http_build_query($this->registrarAuthQuery($domain) + ['options' => 'All'])
+                http_build_query($this->registrarAuthQuery($domain) + ['options' => 'All']),
+                'GET'
             );
         } catch (Throwable $e) {
             $registrar = ['lookup_error' => $e->getMessage()];
@@ -309,9 +311,10 @@ class AdminHostingController
         return $url;
     }
 
-    private function registrarRequest(string $url): array|string|bool
+    private function registrarRequest(string $url, string $method = 'POST'): array|string|bool
     {
-        $response = Http::timeout(30)->acceptJson()->post($url);
+        $client = Http::timeout(30)->acceptJson();
+        $response = strtoupper($method) === 'GET' ? $client->get($url) : $client->post($url);
         $data = $response->json();
 
         if ($response->failed()) {
