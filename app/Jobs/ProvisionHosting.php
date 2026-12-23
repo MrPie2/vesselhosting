@@ -28,7 +28,7 @@ class ProvisionHosting implements ShouldQueue
         CreateAccountService $createAccountService,
         ResellerClubDomainService $domainService
     ): void {
-        $order = Order::with('items')->find($this->orderId);
+        $order = Order::with(['items', 'user'])->find($this->orderId);
         if (!$order || $order->status !== 'paid') return;
 
         $order->update([
@@ -111,6 +111,7 @@ class ProvisionHosting implements ShouldQueue
                 $result = $createAccountService->create([
                     'username' => $username,
                     'domain' => $hostingDomain,
+                    'email' => (string) ($order->user?->email ?? ''),
                     'domain_id' => $domain->id,
                     'password' => $password,
                     'plan' => $this->resolveWhmPackage($meta),
