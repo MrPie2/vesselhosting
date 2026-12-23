@@ -10,6 +10,7 @@ class Hosting extends Model
     protected $table = 'hostings';
 
     protected $fillable = [
+        'user_id',
         'domain',
         'domain_id',
         'user_id',
