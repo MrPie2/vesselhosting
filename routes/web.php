@@ -82,6 +82,8 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('/orders/{order}/registrant',[AdminController::class,'updateOrderRegistrant'])->name('orders.registrant');
 
     Route::get('/domains',[AdminController::class,'domains'])->name('domains');
+    Route::post('/domains/{domain}/retry-registration',[AdminController::class,'retryDomainRegistration'])->name('domains.retry-registration');
+    Route::post('/domains/{domain}/mark-external',[AdminController::class,'markDomainExternal'])->name('domains.mark-external');
     Route::get('/hosting',[AdminController::class,'hosting'])->name('hosting');
     Route::post('/hosting/{hosting}/primary-domain',[AdminHostingController::class,'changePrimaryDomain'])->name('hosting.primary-domain');
     Route::post('/hosting/{hosting}/suspend',[AdminHostingController::class,'suspend'])->name('hosting.suspend');
