@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
             list.innerHTML = suggestions.map(function (item) {
                 return '<div class="list-group-item d-flex align-items-center justify-content-between gap-3 py-3">' +
                     '<div><div class="fw-semibold">' + item.domain + '</div>' +
-                    '<div class="small text-muted">' + (item.tld || '') + ' · ' + '{{ config('services.paystack.currency', 'USD') }} ' + Number(item.price || 0).toFixed(2) + ' / year</div></div>' +
+                    '<div class="small text-muted">' + (item.tld || '') + ' · ' + '{{ $currency }} ' + Number(item.price || 0).toFixed(2) + ' / year</div></div>' +
                     '<button type="button" class="btn btn-sm btn-outline-dark suggestion-add" data-domain="' + item.domain + '">Add to Cart</button>' +
                     '</div>';
             }).join('');
