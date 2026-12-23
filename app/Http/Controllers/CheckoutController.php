@@ -51,7 +51,7 @@ class CheckoutController
         foreach ($cart as $item) {
             if (($item['type'] ?? 'hosting') === 'domain') {
                 $domain = strtolower(trim($item['domain']));
-                $domainPrice = $this->domainPrice($domain, 'register');
+                $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, 'register'));
                 $items[] = [
                     'type' => 'domain',
                     'plan' => null,
@@ -70,9 +70,9 @@ class CheckoutController
             if (!$plan) continue;
 
             $months = (int) ($item['billing_cycle'] ?? 1);
-            $hostingTotal = round((float) $plan->amount * $months, 2);
+            $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
             $domain = strtolower(trim($item['domain']));
-            $domainPrice = $this->domainPrice($domain, $item['domain_option'] ?? 'existing');
+            $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, $item['domain_option'] ?? 'existing'));
 
             $items[] = [
                 'type' => 'hosting',
@@ -128,7 +128,7 @@ class CheckoutController
                         abort(422, 'The selected domain is no longer available.');
                     }
 
-                    $domainPrice = $this->domainPrice($domain, 'register');
+                    $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, 'register'));
                     $subtotal += $domainPrice;
                     $prepared[] = [
                         'type' => 'domain',
@@ -162,8 +162,8 @@ class CheckoutController
                     }
                 }
 
-                $hostingTotal = round((float) $plan->amount * $months, 2);
-                $domainPrice = $this->domainPrice($domain, $domainOption);
+                $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
+                $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, $domainOption));
                 $subtotal += $hostingTotal + $domainPrice;
 
                 $prepared[] = [
