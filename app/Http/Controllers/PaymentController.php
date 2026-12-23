@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProvisionHosting;
+use App\Jobs\ProvisionDomain;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,6 +165,9 @@ class PaymentController
             ]);
 
             ProvisionHosting::dispatch($order->id)->afterCommit();
+            foreach ($order->items()->where('type', 'domain')->pluck('id') as $domainItemId) {
+                ProvisionDomain::dispatch((int) $domainItemId)->afterCommit();
+            }
         });
 
         Log::info('Paid order queued for hosting provisioning', [
