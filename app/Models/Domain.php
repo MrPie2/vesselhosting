@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Domain extends Model
 {
+    /**
+     * Keep new domain records valid even when a caller omits the status field.
+     */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
     protected $casts = [
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
