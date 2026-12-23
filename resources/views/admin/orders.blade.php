@@ -21,9 +21,9 @@
 @if(in_array($order->status, ['pending', 'payment_failed'], true))
 <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#offline-payment-{{ $order->getKey() }}">Mark paid offline</button>
 @elseif($order->status === 'paid' && $order->provisioning_status === 'failed')
-<form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry hosting provisioning for this paid order?')">
+<form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry the failed domain registration and/or WHM hosting steps for this paid order?')">
 @csrf
-<button class="btn btn-sm btn-outline-warning" type="submit">Retry provisioning</button>
+<button class="btn btn-sm btn-outline-warning" type="submit">Retry failed steps</button>
 </form>
 @else
 <span class="small text-secondary">—</span>
