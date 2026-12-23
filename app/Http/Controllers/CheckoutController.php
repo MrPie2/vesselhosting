@@ -112,7 +112,7 @@ class CheckoutController
         }
 
         $order = DB::transaction(function () use ($cart, $request, $resellerClub) {
-            $currency = config('services.paystack.currency', 'NGN');
+            $currency = strtoupper(trim((string) config('services.paystack.currency', 'NGN'))) ?: 'NGN';
             $subtotal = 0;
             $prepared = [];
 
