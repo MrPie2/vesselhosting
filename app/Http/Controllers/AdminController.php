@@ -11,6 +11,8 @@ use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class AdminController
 {
@@ -116,7 +118,47 @@ class AdminController
             ])->withInput();
         }
 
-        DB::transaction(function () use ($request, $order, $data) {
+        abort_unless(in_array($order->status, ['pending', 'payment_failed'], true), 422, 'This order cannot be marked as paid.');
+
+        $secret = config('services.paystack.secret');
+        if (!$secret) {
+            return back()->withErrors(['payment' => 'Paystack is not configured. The offline payment was not recorded.'])->withInput();
+        }
+
+        // Create a Paystack transaction record for the same order amount.
+        // No authorization URL is shown to the customer; the admin records the
+        // actual offline payment separately in Vesselhost.
+        $paystackReference = 'VH-OFF-' . $order->number . '-' . strtoupper(str()->random(8));
+        $paystackResponse = Http::acceptJson()
+            ->withToken($secret)
+            ->timeout(20)
+            ->post('https://api.paystack.co/transaction/initialize', [
+                'email' => $order->user?->email,
+                'amount' => $receivedCents,
+                'currency' => strtoupper((string) $order->currency),
+                'reference' => $paystackReference,
+                'metadata' => [
+                    'order_id' => (string) $order->getKey(),
+                    'order_number' => $order->number,
+                    'payment_type' => 'offline_admin_record',
+                    'recorded_by_admin' => $request->user()->id,
+                ],
+            ]);
+
+        if (!$paystackResponse->successful() || !$paystackResponse->json('status')) {
+            Log::error('Paystack offline transaction initialization failed', [
+                'order' => $order->number,
+                'response' => $paystackResponse->json(),
+            ]);
+
+            return back()->withErrors([
+                'payment' => 'Paystack could not create the transaction record. No offline payment was recorded.',
+            ])->withInput();
+        }
+
+        $paystackReference = (string) $paystackResponse->json('data.reference', $paystackReference);
+
+        DB::transaction(function () use ($request, $order, $data, $paystackReference) {
             $lockedOrder = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             if ($lockedOrder->status === 'paid' || $lockedOrder->status === 'completed') {
@@ -133,6 +175,7 @@ class AdminController
                 'currency' => strtoupper((string) $lockedOrder->currency),
                 'method' => $data['method'],
                 'reference' => $data['reference'] ?? null,
+                'paystack_reference' => $paystackReference,
                 'note' => $data['note'] ?? null,
                 'received_at' => $data['received_at'],
                 'recorded_by' => $request->user()->id,
@@ -150,6 +193,6 @@ class AdminController
             ProvisionHosting::dispatch($lockedOrder->getKey())->afterCommit();
         });
 
-        return redirect()->route('admin.orders')->with('status', 'Offline payment recorded. Order marked as paid and provisioning has been queued.');
+        return redirect()->route('admin.orders')->with('status', 'Offline payment recorded in Vesselhost and a corresponding Paystack transaction was created. Provisioning has been queued.');
     }
 }
