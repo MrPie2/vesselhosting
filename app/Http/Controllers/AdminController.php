@@ -336,9 +336,11 @@ class AdminController
 
         $order->refresh();
 
-        $message = $order->provisioning_status === 'completed'
-            ? 'Offline payment recorded and hosting provisioned successfully in WHM.'
-            : 'Offline payment recorded. Provisioning status: ' . (string) $order->provisioning_status . '.';
+        $message = $hostingFailure
+            ? 'Offline payment recorded. WHM hosting provisioning failed, but domain fulfilment was processed independently.'
+            : ($order->provisioning_status === 'completed'
+                ? 'Offline payment recorded and hosting provisioned successfully in WHM.'
+                : 'Offline payment recorded. Hosting provisioning status: ' . (string) $order->provisioning_status . '.');
 
         return redirect()->route('admin.orders')->with('status', $message);
     }
