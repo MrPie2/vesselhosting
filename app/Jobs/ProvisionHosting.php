@@ -6,7 +6,6 @@ use App\Models\Domain;
 use App\Models\Hosting;
 use App\Models\Order;
 use App\Services\CreateAccountService;
-use App\Services\ResellerClubDomainService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -24,10 +23,7 @@ class ProvisionHosting implements ShouldQueue
     {
     }
 
-    public function handle(
-        CreateAccountService $createAccountService,
-        ResellerClubDomainService $domainService
-    ): void {
+    public function handle(CreateAccountService $createAccountService): void {
         $order = Order::with(['items', 'user'])->find($this->orderId);
         if (!$order || $order->status !== 'paid') return;
 
