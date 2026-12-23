@@ -7,7 +7,6 @@ use App\Models\Hosting;
 use App\Services\ResellerClubDomainService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -104,16 +103,16 @@ class AdminHostingController
             'ips.*' => ['required', 'ip'],
         ]);
 
-        $domain = $this->registrarDomain($hosting);
-        $query = $this->registrarAuthQuery($domain);
-        $query['cns'] = strtolower($data['hostname']);
-
-        $url = $this->registrarBaseUrl() . '/domains/add-cns.json?' . http_build_query($query);
-        foreach ($data['ips'] as $ip) {
-            $url .= '&ip=' . rawurlencode($ip);
-        }
-
         try {
+            $domain = $this->registrarDomain($hosting);
+            $query = $this->registrarAuthQuery($domain);
+            $query['cns'] = strtolower($data['hostname']);
+
+            $url = $this->registrarBaseUrl() . '/domains/add-cns.json?' . http_build_query($query);
+            foreach ($data['ips'] as $ip) {
+                if ($ip !== '') $url .= '&ip=' . rawurlencode($ip);
+            }
+
             $this->registrarRequest($url);
         } catch (Throwable $e) {
             return $this->providerFailure($e);
@@ -129,13 +128,13 @@ class AdminHostingController
             'ip' => ['required', 'ip'],
         ]);
 
-        $domain = $this->registrarDomain($hosting);
-        $query = $this->registrarAuthQuery($domain);
-        $query['cns'] = strtolower(trim($data['hostname']));
-        $query['ip'] = $data['ip'];
-
-        $url = $this->registrarBaseUrl() . '/domains/delete-cns-ip.json?' . http_build_query($query);
         try {
+            $domain = $this->registrarDomain($hosting);
+            $query = $this->registrarAuthQuery($domain);
+            $query['cns'] = strtolower(trim($data['hostname']));
+            $query['ip'] = $data['ip'];
+
+            $url = $this->registrarBaseUrl() . '/domains/delete-cns-ip.json?' . http_build_query($query);
             $this->registrarRequest($url);
         } catch (Throwable $e) {
             return $this->providerFailure($e);
@@ -165,6 +164,10 @@ class AdminHostingController
         try {
             $domain = $this->registrarDomain($hosting);
             $auth = $this->registrarAuthQuery($domain);
+            $customerId = (string) config('services.resellerclub.customer_id');
+            if ($customerId === '') {
+                throw new RuntimeException('ResellerClub customer ID is not configured.');
+            }
             $contact = [
             'auth-userid' => (string) config('services.resellerclub.user_id'),
             'api-key' => (string) config('services.resellerclub.api_key'),
@@ -178,7 +181,7 @@ class AdminHostingController
             'zipcode' => $data['zipcode'],
             'phone-cc' => $data['phone_cc'],
             'phone' => $data['phone'],
-            'customer-id' => (string) config('services.resellerclub.customer_id'),
+            'customer-id' => $customerId,
             'type' => 'Contact',
         ];
 
