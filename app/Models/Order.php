@@ -22,6 +22,10 @@ class Order extends Model
         'tax',
         'total',
         'payment_reference',
+        'offline_payment_method',
+        'offline_payment_reference',
+        'offline_payment_note',
+        'offline_payment_recorded_by',
         'paid_at',
     ];
 
