@@ -113,7 +113,7 @@ class ProvisionHosting implements ShouldQueue
                     'domain' => $hostingDomain,
                     'domain_id' => $domain->id,
                     'password' => $password,
-                    'plan' => $meta['cpanel_plan'] ?? $meta['plan_name'] ?? $hostingItem->description,
+                    'plan' => $this->resolveWhmPackage($meta),
                 ]);
 
                 $this->assertWhmSuccess($result);
@@ -151,6 +151,25 @@ class ProvisionHosting implements ShouldQueue
             ]);
             throw $e;
         }
+    }
+
+    private function resolveWhmPackage(array $meta): string
+    {
+        $plan = !empty($meta['plan_id']) ? \App\Models\Plan::find($meta['plan_id']) : null;
+        $package = trim((string) ($plan?->cpanel_package ?? ''));
+
+        // Older orders stored the public display title in cpanel_plan.
+        // Never send that title to WHM when a mapped package is now configured.
+        if ($package !== '') return $package;
+
+        $legacy = trim((string) ($meta['cpanel_plan'] ?? ''));
+        if ($legacy !== '' && $legacy !== trim((string) ($meta['plan_name'] ?? ''))) {
+            return $legacy;
+        }
+
+        throw new \RuntimeException(
+            'No WHM package is configured for this hosting plan. Set the exact cPanel package name under Admin > Hosting plans, then retry.'
+        );
     }
 
     private function finishOrder(Order $order, array $domainErrors, bool $requiresTransfer): void
