@@ -186,9 +186,31 @@ class AdminController
                 'provisioning_error' => null,
             ]);
 
-            ProvisionHosting::dispatch($lockedOrder->getKey())->afterCommit();
         });
 
-        return redirect()->route('admin.orders')->with('status', 'Offline payment recorded in Vesselhost and a corresponding Paystack transaction was created. Provisioning has been queued.');
+        // Run provisioning in this request after the payment transaction commits.
+        // This guarantees WHM createacct is called immediately without depending
+        // on a separately running queue worker.
+        try {
+            ProvisionHosting::dispatchSync($order->getKey());
+        } catch (Throwable $e) {
+            Log::error('Immediate offline-order provisioning failed', [
+                'order' => $order->number,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('admin.orders')->with(
+                'status',
+                'Offline payment was recorded, but hosting provisioning failed. Open the order to review the provisioning error and retry.'
+            );
+        }
+
+        $order->refresh();
+
+        $message = $order->provisioning_status === 'completed'
+            ? 'Offline payment recorded and hosting provisioned successfully in WHM.'
+            : 'Offline payment recorded. Provisioning status: ' . (string) $order->provisioning_status . '.';
+
+        return redirect()->route('admin.orders')->with('status', $message);
     }
 }
