@@ -36,7 +36,7 @@
             $registrationColor = match($registration) {
                 'registered', 'not_required' => 'success',
                 'failed', 'transfer_failed' => 'danger',
-                'processing', 'pending', 'transfer_pending' => 'warning',
+                'processing', 'pending', 'transfer_pending', 'transfer_requires_action' => 'warning',
                 default => 'secondary',
             };
             $dnsColor = match($dns) {
