@@ -54,6 +54,63 @@
                 <div class="alert alert-light border rounded-3 small">
                     Your payment is processed by Paystack. The hosting account is not created until the payment is successfully verified on the server.
                 </div>
+
+                @if($requiresRegistrantDetails)
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body p-4">
+                            <h5 class="fw-bold mb-1">Domain registrant information</h5>
+                            <p class="text-secondary small mb-3">Enter the legal contact details of the person or company that will own the registered domain. These details are submitted to the domain registrar.</p>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full name *</label>
+                                    <input class="form-control" name="registrant[name]" value="{{ old('registrant.name', auth()->user()->name) }}" required maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email address *</label>
+                                    <input class="form-control" type="email" name="registrant[email]" value="{{ old('registrant.email', auth()->user()->email) }}" required maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Company (optional)</label>
+                                    <input class="form-control" name="registrant[company]" value="{{ old('registrant.company') }}" maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone number *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">+</span>
+                                        <input class="form-control" name="registrant[phone_cc]" value="{{ old('registrant.phone_cc', '234') }}" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" aria-label="Phone country calling code">
+                                        <input class="form-control" name="registrant[phone]" value="{{ old('registrant.phone') }}" required inputmode="numeric" pattern="[0-9]{4,15}" placeholder="Phone number without country code">
+                                    </div>
+                                    <div class="form-text">Enter country calling code and phone number separately.</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Street address *</label>
+                                    <input class="form-control" name="registrant[address_line_1]" value="{{ old('registrant.address_line_1') }}" required maxlength="64">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Address line 2</label>
+                                    <input class="form-control" name="registrant[address_line_2]" value="{{ old('registrant.address_line_2') }}" maxlength="64">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">City *</label>
+                                    <input class="form-control" name="registrant[city]" value="{{ old('registrant.city') }}" required maxlength="64">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">State / Province *</label>
+                                    <input class="form-control" name="registrant[state]" value="{{ old('registrant.state') }}" required maxlength="128">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Country code (ISO 2-letter) *</label>
+                                    <input class="form-control text-uppercase" name="registrant[country]" value="{{ old('registrant.country', 'NG') }}" required minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="NG">
+                                    <div class="form-text">For example: NG, US, GB.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Postal / ZIP code *</label>
+                                    <input class="form-control" name="registrant[zipcode]" value="{{ old('registrant.zipcode') }}" required maxlength="16">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div class="col-lg-4">
