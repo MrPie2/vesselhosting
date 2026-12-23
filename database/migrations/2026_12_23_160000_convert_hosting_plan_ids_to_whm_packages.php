@@ -14,10 +14,10 @@ return new class extends Migration
             return;
         }
 
-        $plans = DB::table('plans')->get(['id', 'cpanel_planid', 'cpanel_package']);
+        $plans = DB::table('plans')->get(['id', 'cpanel_planid']);
 
         foreach ($plans as $plan) {
-            $package = trim((string) ($plan->cpanel_planid ?: $plan->cpanel_package));
+            $package = trim((string) ($plan->cpanel_planid));
             if ($package === '') {
                 continue;
             }
