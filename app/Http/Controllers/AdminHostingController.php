@@ -100,17 +100,21 @@ class AdminHostingController
         $data = $request->validate([
             'hostname' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
             'ips' => ['required', 'array', 'min:1', 'max:8'],
-            'ips.*' => ['required', 'ip'],
+            'ips.*' => ['nullable', 'ip'],
         ]);
 
         try {
             $domain = $this->registrarDomain($hosting);
             $query = $this->registrarAuthQuery($domain);
-            $query['cns'] = strtolower($data['hostname']);
+            $ips = array_values(array_filter($data['ips'], fn ($ip) => is_string($ip) && trim($ip) !== ''));
+            if (count($ips) < 1) {
+                throw ValidationException::withMessages(['ips' => 'Enter at least one IPv4 or IPv6 address.']);
+            }
 
+            $query['cns'] = strtolower($data['hostname']);
             $url = $this->registrarBaseUrl() . '/domains/add-cns.json?' . http_build_query($query);
-            foreach ($data['ips'] as $ip) {
-                if ($ip !== '') $url .= '&ip=' . rawurlencode($ip);
+            foreach ($ips as $ip) {
+                $url .= '&ip=' . rawurlencode($ip);
             }
 
             $this->registrarRequest($url);
