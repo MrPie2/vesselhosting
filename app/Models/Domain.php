@@ -17,6 +17,7 @@ class Domain extends Model
     protected $fillable = [
         'domain',
         'user_id',
+        'status',
     ];
 
     protected $appends = ['name'];
