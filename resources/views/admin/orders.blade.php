@@ -10,12 +10,21 @@
 <tr>
 <td class="px-4 fw-semibold">{{ $order->number }}</td>
 <td>{{ $order->user?->email }}</td>
-<td>{{ ucfirst(str_replace('_',' ',$order->status)) }}</td>
+<td>
+<div>{{ ucfirst(str_replace('_',' ',$order->status)) }}</div>
+<div class="small text-secondary">Provisioning: {{ ucfirst(str_replace('_',' ',$order->provisioning_status ?: 'not started')) }}</div>
+@if($order->provisioning_error)<div class="small text-danger mt-1" style="max-width:320px;white-space:normal">{{ $order->provisioning_error }}</div>@endif
+</td>
 <td>{{ $order->currency }} {{ number_format($order->total,2) }}</td>
 <td>{{ $order->created_at->format('M d, Y') }}</td>
 <td>
 @if(in_array($order->status, ['pending', 'payment_failed'], true))
 <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#offline-payment-{{ $order->getKey() }}">Mark paid offline</button>
+@elseif($order->status === 'paid' && $order->provisioning_status === 'failed')
+<form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry hosting provisioning for this paid order?')">
+@csrf
+<button class="btn btn-sm btn-outline-warning" type="submit">Retry provisioning</button>
+</form>
 @else
 <span class="small text-secondary">—</span>
 @endif
