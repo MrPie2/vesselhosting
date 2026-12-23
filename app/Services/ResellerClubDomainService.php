@@ -22,7 +22,7 @@ class ResellerClubDomainService
         $nameservers = $registrant['nameservers'] ?? config('services.resellerclub.nameservers', []);
         $nameservers = is_array($nameservers) ? array_values(array_filter(array_map('trim', $nameservers))) : [];
         if (count($nameservers) < 2) {
-            throw new RuntimeException('At least two Vesselhost nameservers must be configured in RESELLERCLUB_NAMESERVERS.');
+            throw new RuntimeException('Please provide at least two valid nameservers for this domain at checkout.');
         }
 
         try {
