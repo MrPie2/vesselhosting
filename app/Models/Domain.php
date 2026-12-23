@@ -19,12 +19,21 @@ class Domain extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'expiry_date' => 'datetime',
+        'last_registration_attempt_at' => 'datetime',
+        'registration_attempts' => 'integer',
     ];
 
     protected $fillable = [
         'domain',
         'user_id',
         'status',
+        'ownership_source',
+        'registration_status',
+        'dns_status',
+        'registration_error',
+        'registration_attempts',
+        'last_registration_attempt_at',
+        'registration_order_item_id',
     ];
 
     protected $appends = ['name'];
@@ -50,5 +59,10 @@ class Domain extends Model
     public function hosting(): HasMany
     {
         return $this->hasMany(Hosting::class, 'domain_id');
+    }
+
+    public function registrationOrderItem(): BelongsTo
+    {
+        return $this->belongsTo(OrderItem::class, 'registration_order_item_id');
     }
 }
