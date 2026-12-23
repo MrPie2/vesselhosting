@@ -52,7 +52,7 @@ class CheckoutController
         foreach ($cart as $item) {
             if (($item['type'] ?? 'hosting') === 'domain') {
                 $domain = strtolower(trim($item['domain']));
-                $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, 'register'));
+                $domainPrice = CurrencyConverter::fromUsd($this->domainPrice($domain, 'register'));
                 $items[] = [
                     'type' => 'domain',
                     'plan' => null,
@@ -71,9 +71,9 @@ class CheckoutController
             if (!$plan) continue;
 
             $months = (int) ($item['billing_cycle'] ?? 1);
-            $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
+            $hostingTotal = CurrencyConverter::fromUsd((float) $plan->amount * $months);
             $domain = strtolower(trim($item['domain']));
-            $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, $item['domain_option'] ?? 'existing'));
+            $domainPrice = CurrencyConverter::fromUsd($this->domainPrice($domain, $item['domain_option'] ?? 'existing'));
 
             $items[] = [
                 'type' => 'hosting',
@@ -129,7 +129,7 @@ class CheckoutController
                         abort(422, 'The selected domain is no longer available.');
                     }
 
-                    $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, 'register'));
+                    $domainPrice = CurrencyConverter::fromUsd($this->domainPrice($domain, 'register'));
                     $subtotal += $domainPrice;
                     $prepared[] = [
                         'type' => 'domain',
@@ -163,8 +163,8 @@ class CheckoutController
                     }
                 }
 
-                $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
-                $domainPrice = CurrencyConverter::toNgn($this->domainPrice($domain, $domainOption));
+                $hostingTotal = CurrencyConverter::fromUsd((float) $plan->amount * $months);
+                $domainPrice = CurrencyConverter::fromUsd($this->domainPrice($domain, $domainOption));
                 $subtotal += $hostingTotal + $domainPrice;
 
                 $prepared[] = [
