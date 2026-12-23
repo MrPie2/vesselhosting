@@ -32,7 +32,7 @@
                                     </div>
                                     @if(!$isDomainOnly)
                                         <div class="text-muted small mt-1">{{ $item['billing_cycle'] }} month billing period</div>
-                                        <div class="small mt-2">Hosting: {{ config('services.paystack.currency', 'USD') }} {{ number_format($item['hosting_total'] ?? 0, 2) }}</div>
+                                        <div class="small mt-2">Hosting: {{ $currency ?? 'NGN' }} {{ number_format($item['hosting_total'] ?? 0, 2) }}</div>
                                     @endif
                                     @if(($item['domain_price'] ?? 0) > 0)
                                         <div class="small text-muted">Domain registration: {{ config('services.paystack.currency', 'USD') }} {{ number_format($item['domain_price'], 2) }} / year</div>
