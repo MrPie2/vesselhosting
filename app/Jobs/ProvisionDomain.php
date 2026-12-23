@@ -59,7 +59,7 @@ class ProvisionDomain implements ShouldQueue
         if ($option === 'transfer') {
             $domain->forceFill([
                 'ownership_source' => 'external',
-                'registration_status' => 'transfer_pending',
+                'registration_status' => 'transfer_requires_action',
                 'registration_error' => null,
             ])->save();
             return;
