@@ -99,6 +99,7 @@ class CheckoutController
             'items' => $items,
             'subtotal' => round($subtotal, 2),
             'currency' => config('services.paystack.currency', 'NGN'),
+            'requiresRegistrantDetails' => collect($items)->contains(fn ($item) => $item['type'] === 'domain' || (($item['domain_option'] ?? null) === 'register')),
         ]);
     }
 
@@ -112,7 +113,25 @@ class CheckoutController
             ]);
         }
 
-        $order = DB::transaction(function () use ($cart, $request, $resellerClub) {
+        $needsRegistrant = collect($cart)->contains(fn ($item) => ($item['type'] ?? 'hosting') === 'domain' || (($item['domain_option'] ?? null) === 'register'));
+        $registrant = [];
+        if ($needsRegistrant) {
+            $registrant = $request->validate([
+                'registrant.name' => ['required', 'string', 'max:255'],
+                'registrant.email' => ['required', 'email', 'max:255'],
+                'registrant.company' => ['nullable', 'string', 'max:255'],
+                'registrant.address_line_1' => ['required', 'string', 'max:64'],
+                'registrant.address_line_2' => ['nullable', 'string', 'max:64'],
+                'registrant.city' => ['required', 'string', 'max:64'],
+                'registrant.state' => ['required', 'string', 'max:128'],
+                'registrant.country' => ['required', 'string', 'size:2'],
+                'registrant.zipcode' => ['required', 'string', 'max:16'],
+                'registrant.phone_cc' => ['required', 'regex:/^\d{1,3}$/'],
+                'registrant.phone' => ['required', 'regex:/^\d{4,15}$/'],
+            ])['registrant'];
+        }
+
+        $order = DB::transaction(function () use ($cart, $request, $resellerClub, $registrant) {
             $currency = strtoupper(trim((string) config('services.paystack.currency', 'NGN'))) ?: 'NGN';
             $subtotal = 0;
             $prepared = [];
@@ -203,6 +222,7 @@ class CheckoutController
                             'domain' => $item['domain'],
                             'domain_option' => 'register',
                             'years' => 1,
+                            'registrant' => $registrant,
                         ],
                     ]);
                     continue;
@@ -235,6 +255,7 @@ class CheckoutController
                         'meta' => [
                             'domain' => $item['domain'],
                             'domain_option' => $item['domain_option'],
+                            'registrant' => $item['domain_option'] === 'register' ? $registrant : null,
                         ],
                     ]);
                 }
