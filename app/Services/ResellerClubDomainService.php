@@ -19,7 +19,7 @@ class ResellerClubDomainService
             throw new RuntimeException('ResellerClub API credentials are missing. Check RESELLERCLUB_USER_ID and RESELLERCLUB_API_KEY.');
         }
 
-        $nameservers = config('services.resellerclub.nameservers', []);
+        $nameservers = $registrant['nameservers'] ?? config('services.resellerclub.nameservers', []);
         $nameservers = is_array($nameservers) ? array_values(array_filter(array_map('trim', $nameservers))) : [];
         if (count($nameservers) < 2) {
             throw new RuntimeException('At least two Vesselhost nameservers must be configured in RESELLERCLUB_NAMESERVERS.');
