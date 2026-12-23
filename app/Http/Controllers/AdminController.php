@@ -112,6 +112,9 @@ class AdminController
             'transfer_price' => ['required', 'numeric', 'min:0'],
         ]);
         $data['tld'] = '.' . ltrim(strtolower(trim($data['tld'])), '.');
+        // Production databases may have an older schema where active has no default.
+        // New extensions should be enabled immediately after the admin adds them.
+        $data['active'] = true;
         DomainPrice::create($data);
         return back()->with('status', 'Domain extension pricing added.');
     }
