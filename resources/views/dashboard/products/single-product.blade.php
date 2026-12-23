@@ -19,10 +19,10 @@
 @foreach([1 => 'Monthly', 6 => 'Semi-Annually', 12 => 'Annually', 24 => 'Biennially'] as $months => $label)
 <label class="list-group-item d-flex justify-content-between align-items-center">
 <div>
-<input class="billing_cycle" type="radio" name="billing_cycle" value="{{ $months }}" amount="{{ $plan->amount * $months }}">
+<input class="billing_cycle" type="radio" name="billing_cycle" value="{{ $months }}" amount="{{ $plan->amount * $months * $ngnRate }}">
 <span class="ms-2">{{ $label }}</span>
 </div>
-<strong>${{ number_format($plan->amount * $months, 2) }}</strong>
+<strong>{{ $currency }} {{ number_format($plan->amount * $months * $ngnRate, 2) }}</strong>
 </label>
 @endforeach
 </div>
@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const selectedDomain = data.domain || domain;
                 if (status) {
                     const priceText = data.price_configured
-                        ? ' · {{ config('services.paystack.currency', 'USD') }} ' + Number(data.price || 0).toFixed(2) + ' / year'
+                        ? ' · {{ $currency }} ' + Number(data.price || 0).toFixed(2) + ' / year'
                         : ' · Price not configured';
                     status.innerHTML = '<span class="text-success">' + selectedDomain + ' is available' + priceText + '.</span>';
                 }
