@@ -128,6 +128,9 @@ class CheckoutController
                 'registrant.zipcode' => ['required', 'string', 'max:16'],
                 'registrant.phone_cc' => ['required', 'regex:/^\d{1,3}$/'],
                 'registrant.phone' => ['required', 'regex:/^\d{4,15}$/'],
+                'registrant.nameservers' => ['required', 'array', 'size:2'],
+                'registrant.nameservers.0' => ['required', 'string', 'max:253'],
+                'registrant.nameservers.1' => ['required', 'string', 'max:253'],
             ])['registrant'];
         }
 
