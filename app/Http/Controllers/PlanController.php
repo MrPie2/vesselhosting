@@ -9,8 +9,8 @@ class PlanController
 {
  public function index(){
     $hosting_plan = Plan::get();
-    $ngnRate = (float) config('services.paystack.ngn_per_usd', 1398.59);
-    $currency = config('services.paystack.currency', 'NGN');
+    $currency = strtoupper((string) config('services.paystack.currency', 'NGN'));
+    $ngnRate = $currency === 'NGN' ? (float) config('services.paystack.ngn_per_usd', 1398.59) : 1;
     return view('/dashboard/products/index', compact('hosting_plan', 'ngnRate', 'currency'));
  }
  public function single_prod($id){
