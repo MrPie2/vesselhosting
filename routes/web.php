@@ -9,6 +9,7 @@ use App\Http\Controllers\HostingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminHostingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\PlanController;
@@ -80,6 +81,15 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
 
     Route::get('/domains',[AdminController::class,'domains'])->name('domains');
     Route::get('/hosting',[AdminController::class,'hosting'])->name('hosting');
+    Route::post('/hosting/{hosting}/primary-domain',[AdminHostingController::class,'changePrimaryDomain'])->name('hosting.primary-domain');
+    Route::post('/hosting/{hosting}/suspend',[AdminHostingController::class,'suspend'])->name('hosting.suspend');
+    Route::post('/hosting/{hosting}/unsuspend',[AdminHostingController::class,'unsuspend'])->name('hosting.unsuspend');
+    Route::post('/hosting/{hosting}/nameservers',[AdminHostingController::class,'updateNameservers'])->name('hosting.nameservers');
+    Route::post('/hosting/{hosting}/glue-records',[AdminHostingController::class,'setGlueRecords'])->name('hosting.glue-records.store');
+    Route::delete('/hosting/{hosting}/glue-records',[AdminHostingController::class,'removeGlueRecords'])->name('hosting.glue-records.destroy');
+    Route::post('/hosting/{hosting}/registrant',[AdminHostingController::class,'updateRegistrant'])->name('hosting.registrant');
+    Route::post('/hosting/{hosting}/resend-verification',[AdminHostingController::class,'resendVerificationEmail'])->name('hosting.resend-verification');
+    Route::get('/hosting/{hosting}/account-info',[AdminHostingController::class,'accountInfo'])->name('hosting.account-info');
     Route::get('/plans',[AdminController::class,'plans'])->name('plans');
     Route::patch('/plans/{plan}',[AdminController::class,'updatePlan'])->name('plans.update');
     Route::get('/domain-prices',[AdminController::class,'domainPrices'])->name('domain-prices');
