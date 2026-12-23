@@ -47,8 +47,16 @@ class ResellerClubDomainService
             if ($response->failed() || (is_array($data) && strtoupper((string) ($data['status'] ?? '')) === 'ERROR')) {
                 throw new RuntimeException($this->providerMessage($response->status(), $response->body()));
             }
-            if (!is_array($data) && !is_string($data)) {
-                throw new RuntimeException('ResellerClub returned an invalid domain registration response.');
+            $resellerOrderId = is_array($data)
+                ? ($data['entityid'] ?? $data['order-id'] ?? $data['orderid'] ?? null)
+                : (is_numeric($data) ? (string) $data : null);
+
+            if (!$resellerOrderId && is_numeric(trim($response->body()))) {
+                $resellerOrderId = trim($response->body());
+            }
+
+            if (!$resellerOrderId) {
+                throw new RuntimeException('ResellerClub did not return a valid domain order ID. The domain has not been marked as registered. Provider response: ' . substr(trim($response->body()), 0, 1000));
             }
 
             $domain->forceFill([
@@ -57,7 +65,7 @@ class ResellerClubDomainService
                 'registration_error' => null,
                 'dns_status' => 'propagating',
                 'expiry_date' => now()->addYears(max(1, $years)),
-                'reseller_order_id' => is_array($data) ? ($data['entityid'] ?? $data['order-id'] ?? null) : null,
+                'reseller_order_id' => (string) $resellerOrderId,
                 'nameserver_1' => $nameservers[0] ?? null,
                 'nameserver_2' => $nameservers[1] ?? null,
                 'nameserver_3' => $nameservers[2] ?? null,
