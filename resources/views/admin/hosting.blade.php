@@ -82,6 +82,18 @@
                             </form>
 
                             @if($isSuspended)
+
+                                <form method="POST" action="{{ route('admin.hosting.terminate', $account) }}" class="border border-danger rounded-3 p-3 mb-3">
+                                    @csrf
+                                    @method('DELETE')
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <div class="fw-semibold text-danger">Terminate hosting account</div>
+                                            <div class="form-text">Permanently removes the cPanel account, website files, databases, email accounts and account configuration from WHM. This cannot be undone.</div>
+                                        </div>
+                                        <button class="btn btn-danger" type="submit" onclick="return confirm('PERMANENTLY DELETE this suspended cPanel account from WHM? All hosting data, databases, files and email accounts will be removed. This action cannot be undone.')">Terminate permanently</button>
+                                    </div>
+                                </form>
                                 <form method="POST" action="{{ route('admin.hosting.unsuspend', $account) }}" class="border rounded-3 p-3 mb-3">
                                     @csrf
                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
