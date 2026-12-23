@@ -12,6 +12,7 @@ class Plan extends Model
         'name',
         'bandwidth',
         'amount',
+        'cpanel_package',
     ];
 
     protected $casts = [
