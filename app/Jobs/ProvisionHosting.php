@@ -60,7 +60,8 @@ class ProvisionHosting implements ShouldQueue
                     if ($domain->status !== 'active') {
                         $domainService->register(
                             $domain,
-                            max(1, (int) ($meta['years'] ?? 1))
+                            max(1, (int) ($meta['years'] ?? 1)),
+                            (array) ($meta['registrant'] ?? [])
                         );
                     }
                 } elseif ($option === 'transfer') {
