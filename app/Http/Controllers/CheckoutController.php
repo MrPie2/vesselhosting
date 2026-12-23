@@ -97,7 +97,7 @@ class CheckoutController
         return view('checkout.index', [
             'items' => $items,
             'subtotal' => round($subtotal, 2),
-            'currency' => config('services.paystack.currency', 'USD'),
+            'currency' => config('services.paystack.currency', 'NGN'),
         ]);
     }
 
@@ -112,7 +112,7 @@ class CheckoutController
         }
 
         $order = DB::transaction(function () use ($cart, $request, $resellerClub) {
-            $currency = config('services.paystack.currency', 'USD');
+            $currency = config('services.paystack.currency', 'NGN');
             $subtotal = 0;
             $prepared = [];
 
