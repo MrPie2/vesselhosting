@@ -13,11 +13,12 @@ class CartController
     public function index(Request $request)
     {
         $cart = $request->session()->get('cart', []);
+        $displayCart = $cart;
         $total = 0;
 
-        foreach ($cart as $key => &$item) {
+        foreach ($displayCart as $key => &$item) {
             if (($item['type'] ?? 'hosting') === 'domain') {
-                $item['domain_price'] = (float) ($item['domain_price'] ?? 0);
+                $item['domain_price'] = CurrencyConverter::toNgn((float) ($item['domain_price'] ?? 0));
                 $item['total'] = $item['domain_price'];
                 $total += $item['total'];
                 continue;
@@ -25,26 +26,25 @@ class CartController
 
             $plan = Plan::find($item['plan_id']);
             if (!$plan) {
-                unset($cart[$key]);
+                unset($displayCart[$key]);
                 continue;
             }
 
             $months = (int) ($item['billing_cycle'] ?? 1);
             $item['plan_name'] = $plan->name;
-            $item['unit_price'] = (float) $plan->amount;
-            $hostingTotal = round((float) $plan->amount * $months, 2);
+            $item['unit_price'] = CurrencyConverter::toNgn((float) $plan->amount);
+            $hostingTotal = CurrencyConverter::toNgn((float) $plan->amount * $months);
             $item['hosting_total'] = $hostingTotal;
-            $item['domain_price'] = (float) ($item['domain_price'] ?? 0);
+            $item['domain_price'] = CurrencyConverter::toNgn((float) ($item['domain_price'] ?? 0));
             $item['total'] = round($hostingTotal + $item['domain_price'], 2);
             $total += $item['total'];
         }
         unset($item);
 
-        $request->session()->put('cart', $cart);
-
         return view('cart.index', [
-            'cart' => $cart,
+            'cart' => $displayCart,
             'total' => round($total, 2),
+            'currency' => config('services.paystack.currency', 'NGN'),
         ]);
     }
 
