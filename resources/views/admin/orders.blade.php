@@ -20,6 +20,32 @@
 <td>
 @if(in_array($order->status, ['pending', 'payment_failed'], true))
 <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#offline-payment-{{ $order->getKey() }}">Mark paid offline</button>
+@if($order->status === 'paid' && $order->items->where('type', 'domain')->contains(fn ($item) => (($item->meta['domain_option'] ?? 'register') === 'register')))
+<details class="mt-2">
+<summary class="small text-primary" style="cursor:pointer">Edit domain registrant details</summary>
+<form method="POST" action="{{ route('admin.orders.registrant', $order) }}" class="row g-2 mt-2">
+@csrf
+@php
+$registrant = collect($order->items)->first(fn ($item) => $item->type === 'domain' && (($item->meta['domain_option'] ?? 'register') === 'register'))?->meta['registrant'] ?? [];
+$nameservers = $registrant['nameservers'] ?? [];
+@endphp
+<div class="col-md-6"><label class="form-label small">Full name</label><input class="form-control form-control-sm" name="registrant[name]" value="{{ $registrant['name'] ?? $order->user?->name }}" required></div>
+<div class="col-md-6"><label class="form-label small">Email</label><input class="form-control form-control-sm" type="email" name="registrant[email]" value="{{ $registrant['email'] ?? $order->user?->email }}" required></div>
+<div class="col-md-6"><label class="form-label small">Company</label><input class="form-control form-control-sm" name="registrant[company]" value="{{ $registrant['company'] ?? '' }}"></div>
+<div class="col-md-6"><label class="form-label small">Address</label><input class="form-control form-control-sm" name="registrant[address_line_1]" value="{{ $registrant['address_line_1'] ?? '' }}" required></div>
+<div class="col-md-6"><label class="form-label small">Address line 2</label><input class="form-control form-control-sm" name="registrant[address_line_2]" value="{{ $registrant['address_line_2'] ?? '' }}"></div>
+<div class="col-md-6"><label class="form-label small">City</label><input class="form-control form-control-sm" name="registrant[city]" value="{{ $registrant['city'] ?? '' }}" required></div>
+<div class="col-md-6"><label class="form-label small">State / Province</label><input class="form-control form-control-sm" name="registrant[state]" value="{{ $registrant['state'] ?? '' }}" required></div>
+<div class="col-md-6"><label class="form-label small">Country code</label><input class="form-control form-control-sm text-uppercase" name="registrant[country]" value="{{ $registrant['country'] ?? 'NG' }}" minlength="2" maxlength="2" required></div>
+<div class="col-md-6"><label class="form-label small">Postal code</label><input class="form-control form-control-sm" name="registrant[zipcode]" value="{{ $registrant['zipcode'] ?? '' }}" required></div>
+<div class="col-md-3"><label class="form-label small">Phone country code</label><input class="form-control form-control-sm" name="registrant[phone_cc]" value="{{ $registrant['phone_cc'] ?? '234' }}" required></div>
+<div class="col-md-3"><label class="form-label small">Phone number</label><input class="form-control form-control-sm" name="registrant[phone]" value="{{ $registrant['phone'] ?? '' }}" required></div>
+<div class="col-md-3"><label class="form-label small">Nameserver 1</label><input class="form-control form-control-sm" name="registrant[nameservers][0]" value="{{ $nameservers[0] ?? '' }}" required></div>
+<div class="col-md-3"><label class="form-label small">Nameserver 2</label><input class="form-control form-control-sm" name="registrant[nameservers][1]" value="{{ $nameservers[1] ?? '' }}" required></div>
+<div class="col-12"><button class="btn btn-sm btn-outline-primary" type="submit">Save registrant details</button></div>
+</form>
+</details>
+@endif
 @elseif($order->status === 'paid' && $order->provisioning_status === 'failed')
 <form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry the failed domain registration and/or WHM hosting steps for this paid order?')">
 @csrf
