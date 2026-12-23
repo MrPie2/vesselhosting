@@ -20,13 +20,14 @@
 <td>
 @if(in_array($order->status, ['pending', 'payment_failed'], true))
 <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#offline-payment-{{ $order->getKey() }}">Mark paid offline</button>
-@if($order->status === 'paid' && $order->items->where('type', 'domain')->contains(fn ($item) => (($item->meta['domain_option'] ?? 'register') === 'register')))
-<details class="mt-2">
+@elseif($order->status === 'paid')
+@if($order->items->where('type', 'domain')->contains(fn ($item) => (($item->meta['domain_option'] ?? 'register') === 'register')))
+<details class="mb-2">
 <summary class="small text-primary" style="cursor:pointer">Edit domain registrant details</summary>
 <form method="POST" action="{{ route('admin.orders.registrant', $order) }}" class="row g-2 mt-2">
 @csrf
 @php
-$registrant = collect($order->items)->first(fn ($item) => $item->type === 'domain' && (($item->meta['domain_option'] ?? 'register') === 'register'))?->meta['registrant'] ?? [];
+$registrant = $order->items->first(fn ($item) => $item->type === 'domain' && (($item->meta['domain_option'] ?? 'register') === 'register'))?->meta['registrant'] ?? [];
 $nameservers = $registrant['nameservers'] ?? [];
 @endphp
 <div class="col-md-6"><label class="form-label small">Full name</label><input class="form-control form-control-sm" name="registrant[name]" value="{{ $registrant['name'] ?? $order->user?->name }}" required></div>
@@ -46,11 +47,12 @@ $nameservers = $registrant['nameservers'] ?? [];
 </form>
 </details>
 @endif
-@elseif($order->status === 'paid' && $order->provisioning_status === 'failed')
+@if($order->provisioning_status === 'failed')
 <form method="POST" action="{{ route('admin.orders.retry-provisioning', $order) }}" onsubmit="return confirm('Retry the failed domain registration and/or WHM hosting steps for this paid order?')">
 @csrf
 <button class="btn btn-sm btn-outline-warning" type="submit">Retry failed steps</button>
 </form>
+@endif
 @else
 <span class="small text-secondary">—</span>
 @endif
