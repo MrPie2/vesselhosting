@@ -241,6 +241,7 @@ class CheckoutController
                     'meta' => [
                         'plan_id' => $item['plan']->id,
                         'plan_name' => $item['plan']->name,
+                        'cpanel_planid' => trim((string) ($item['plan']->cpanel_planid ?? $item['plan']->cpanel_package ?? '')),
                         'cpanel_plan' => $item['plan']->name,
                         'billing_cycle' => $item['months'],
                         'domain_option' => $item['domain_option'],
