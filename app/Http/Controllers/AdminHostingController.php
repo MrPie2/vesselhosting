@@ -66,13 +66,7 @@ class AdminHostingController
 
     public function terminate(Hosting $hosting)
     {
-        if (strtolower((string) $hosting->status) !== 'suspended') {
-            return back()->withErrors([
-                'hosting_action' => 'Suspend this hosting account successfully before terminating it.',
-            ]);
-        }
-
-        if (strtolower((string) $hosting->provisioning_status) === 'terminated') {
+        if (in_array(strtolower((string) $hosting->provisioning_status), ['terminated'], true) || strtolower((string) $hosting->status) === 'terminated') {
             return back()->withErrors([
                 'hosting_action' => 'This hosting account has already been terminated.',
             ]);
@@ -85,6 +79,17 @@ class AdminHostingController
         }
 
         try {
+            // If Vesselhost currently considers the account active, suspend it first.
+            // WHM termination is then performed as a separate destructive operation.
+            if (strtolower((string) $hosting->status) !== 'suspended') {
+                $this->whmRequest($hosting, 'suspendacct', [
+                    'user' => $hosting->username,
+                    'reason' => 'Account terminated by administrator',
+                    'disallowun' => 1,
+                    'leave-ftp-accts-enabled' => 0,
+                ]);
+            }
+
             $this->whmRequest($hosting, 'removeacct', [
                 'user' => $hosting->username,
             ]);
