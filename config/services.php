@@ -39,6 +39,7 @@ return [
         'secret' => env('PAYSTACK_SECRET_KEY'),
         'public' => env('PAYSTACK_PUBLIC_KEY'),
         'currency' => env('PAYSTACK_CURRENCY', 'NGN'),
+        'ngn_per_usd' => env('PAYSTACK_NGN_PER_USD', 1398.59),
     ],
 
     'whm' => [
