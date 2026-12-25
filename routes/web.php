@@ -7,6 +7,7 @@ use App\Http\Controllers\DomainController;
 use App\Http\Controllers\DomainSearchController;
 use App\Http\Controllers\HostingController;
 use App\Http\Controllers\HostingTicketController;
+use App\Http\Controllers\CustomerSupportController;
 use App\Http\Controllers\HostingServiceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
@@ -74,7 +75,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::delete('/hosting/{hosting}/databases',[HostingServiceController::class,'destroyDatabase'])->whereNumber('hosting')->name('hosting.databases.destroy');
     Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
-    Route::get('/support',[HostingTicketController::class,'index'])->name('support');
+    Route::get('/support',[CustomerSupportController::class,'index'])->name('support');
     Route::get('/orders',[OrderController::class,'index'])->name('orders');
     Route::get('/orders/{order}',[OrderController::class,'show'])->name('orders.show');
 
