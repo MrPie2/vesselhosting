@@ -19,7 +19,7 @@ class HostingServiceController
             'quota' => ['required', 'integer', 'min:0', 'max:100000'],
         ]);
 
-        $domain = strtolower(trim((string) ($hosting->domain ?: $hosting->domainRelation?->domain)));
+        $domain = strtolower(trim((string) ($hosting->domain)));
         abort_unless($domain !== '' && filter_var('mail@'.$domain, FILTER_VALIDATE_EMAIL), 422, 'A valid hosting domain is required.');
 
         try {
