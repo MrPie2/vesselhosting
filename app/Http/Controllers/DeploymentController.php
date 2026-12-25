@@ -41,7 +41,19 @@ class DeploymentController
             'run_migrations' => ['nullable', 'boolean'],
         ]);
 
-        if (preg_match('/(^|\\/)\\.\\.?($|\\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\\\')) {\n            throw ValidationException::withMessages(['deploy_path' => 'Choose a relative directory without dot segments or backslashes.']);\n        }\n\n        if ($request->boolean('ci_cd_enabled') && blank($data['github_token'] ?? null)) {\n            throw ValidationException::withMessages(['github_token' => 'CI/CD setup requires a GitHub fine-grained token with Contents and Workflows write access for this repository.']);\n        }\n\n        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
+        if (preg_match('/(^|\/)\.\.?($|\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\')) {
+            throw ValidationException::withMessages([
+                'deploy_path' => 'Choose a relative directory without dot segments or backslashes.',
+            ]);
+        }
+
+        if ($request->boolean('ci_cd_enabled') && blank($data['github_token'] ?? null)) {
+            throw ValidationException::withMessages([
+                'github_token' => 'CI/CD setup requires a GitHub fine-grained token with Contents and Workflows write access for this repository.',
+            ]);
+        }
+
+        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
         abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
         abort_unless(
             strtolower((string) $hosting->status) === 'active'
@@ -52,8 +64,9 @@ class DeploymentController
         );
 
         $parts = parse_url($data['repository_url']);
-        $path = trim((string) ($parts['path'] ?? ''), '/');
-        $segments = explode('/', preg_replace('/\.git$/i', '', $path));
+        $repositoryPath = trim((string) ($parts['path'] ?? ''), '/');
+        $segments = explode('/', preg_replace('/\.git$/i', '', $repositoryPath));
+
         if (strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || strtolower((string) ($parts['host'] ?? '')) !== 'github.com'
             || count($segments) !== 2
@@ -67,33 +80,42 @@ class DeploymentController
         [$owner, $repository] = $segments;
         $token = trim((string) ($data['github_token'] ?? ''));
         $api = Http::acceptJson()->timeout(20);
+
         if ($token !== '') {
             $api = $api->withToken($token);
         }
 
         try {
             $repoResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}");
+
             if ($repoResponse->status() === 404) {
                 throw ValidationException::withMessages([
                     'repository_url' => 'GitHub could not find this repository. For a private repository, provide a GitHub fine-grained token with repository contents read access.',
                 ]);
             }
+
             if ($repoResponse->status() === 401 || $repoResponse->status() === 403) {
                 throw ValidationException::withMessages([
                     'github_token' => 'GitHub rejected the token or its permissions. Check the token and repository access.',
                 ]);
             }
+
             $repoResponse->throw();
             $repoData = $repoResponse->json();
 
             $contentsResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}/contents");
             $contentsResponse->throw();
-            $rootFiles = collect($contentsResponse->json())->pluck('name')->filter()->map(fn ($name) => strtolower($name))->all();
+
+            $rootFiles = collect($contentsResponse->json())
+                ->pluck('name')
+                ->filter()
+                ->map(fn ($name) => strtolower($name))
+                ->all();
 
             $projectType = $this->detectProjectType($api, $owner, $repository, $rootFiles);
             $branch = trim((string) ($data['branch'] ?? '')) ?: (string) ($repoData['default_branch'] ?? 'main');
 
-            $project = DeploymentProject::create([
+            DeploymentProject::create([
                 'user_id' => Auth::id(),
                 'hosting_id' => $hosting->id,
                 'repository_url' => "https://github.com/{$owner}/{$repository}.git",
@@ -114,6 +136,7 @@ class DeploymentController
             throw $exception;
         } catch (Throwable $exception) {
             report($exception);
+
             return back()->withInput($request->except('github_token'))
                 ->withErrors(['deployment' => 'Could not inspect this GitHub repository. Confirm its URL, token permissions and GitHub availability.']);
         }
@@ -127,9 +150,11 @@ class DeploymentController
 
         if (in_array('composer.json', $rootFiles, true)) {
             $response = $api->get("https://api.github.com/repos/{$owner}/{$repository}/contents/composer.json");
+
             if ($response->successful()) {
                 $encoded = (string) data_get($response->json(), 'content', '');
                 $composer = json_decode(base64_decode(str_replace("\n", '', $encoded)), true);
+
                 if (isset($composer['require']['laravel/framework']) || isset($composer['require-dev']['laravel/framework'])) {
                     return 'laravel';
                 }
