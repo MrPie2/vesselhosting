@@ -30,10 +30,23 @@ class AdminController
         ]);
     }
 
-    public function customers()
+    public function customers(Request $request)
     {
-        $customers = User::where('role', 'customer')->latest()->paginate(25);
-        return view('admin.customers', compact('customers'));
+        $search = trim((string) $request->query('search', ''));
+
+        $customers = User::where('role', 'customer')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($customerQuery) use ($search) {
+                    $customerQuery->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%');
+                });
+            })
+            ->withCount(['hostings', 'domains', 'orders'])
+            ->latest()
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.customers', compact('customers', 'search'));
     }
 
     public function domains()
