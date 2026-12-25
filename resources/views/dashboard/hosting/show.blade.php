@@ -350,19 +350,6 @@
                 </form>
             </div>
 
-            <div class="table-card p-4 mb-4">
-                <h5 class="fw-bold mb-1">Create support ticket</h5>
-                <p class="small text-secondary">Contact our team about this hosting account.</p>
-                <form method="POST" action="{{ route('dashboard.hosting.tickets.store', $hosting) }}">
-                    @csrf
-                    <input type="hidden" name="type" value="support">
-                    <label class="form-label small fw-semibold">Subject</label>
-                    <input class="form-control mb-3" name="subject" maxlength="180" required>
-                    <label class="form-label small fw-semibold">Message</label>
-                    <textarea class="form-control mb-3" name="message" rows="4" minlength="10" maxlength="5000" required></textarea>
-                    <button class="btn btn-vh w-100" type="submit">Submit support ticket</button>
-                </form>
-            </div>
         @endunless
 
         <div class="table-card p-4">
