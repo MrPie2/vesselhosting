@@ -1,0 +1,34 @@
+@extends('layouts.dashboard')
+@section('content')
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Notifications</h2>
+        <p class="text-secondary mb-0">Updates about your Vesselhost account and announcements.</p>
+    </div>
+    @if(auth()->user()->unreadNotifications()->exists())
+        <form method="POST" action="{{ route('dashboard.notifications.read-all') }}">@csrf
+            <button class="btn btn-outline-dark btn-sm"><i class="bi bi-check2-all me-1"></i> Mark all as read</button>
+        </form>
+    @endif
+</div>
+@if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
+<div class="table-card p-3 p-lg-4">
+    @forelse($notifications as $notification)
+        @php($data = $notification->data)
+        <a href="{{ route('dashboard.notifications.read', $notification->id) }}" class="d-flex gap-3 text-decoration-none text-reset border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
+            <span class="rounded-circle d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;background:#f5f0ff;color:#6f42c1"><i class="bi bi-bell"></i></span>
+            <span class="flex-grow-1">
+                <span class="d-flex justify-content-between gap-2">
+                    <strong>{{ $data['title'] ?? 'Vesselhost notification' }}</strong>
+                    @unless($notification->read_at)<span class="badge text-bg-primary">New</span>@endunless
+                </span>
+                <span class="d-block text-secondary small mt-1">{{ $data['message'] ?? '' }}</span>
+                <span class="d-block text-secondary mt-2" style="font-size:.75rem">{{ $notification->created_at?->format('M d, Y · g:i A') }}</span>
+            </span>
+        </a>
+    @empty
+        <div class="text-center text-secondary py-5"><i class="bi bi-bell-slash fs-1 d-block mb-2"></i>You don't have any notifications yet.</div>
+    @endforelse
+    <div class="mt-3">{{ $notifications->links() }}</div>
+</div>
+@endsection
