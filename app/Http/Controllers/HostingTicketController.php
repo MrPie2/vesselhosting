@@ -41,7 +41,7 @@ class HostingTicketController
         ]);
 
         if ($data['type'] === 'suspension') {
-            $adminUrl = route('admin.hosting', ['focus_hosting' => $hosting->id])
+            $adminUrl = '/admin/hosting?focus_hosting=' . $hosting->id
                 . '#suspend-button-' . $hosting->id;
 
             User::where('role', 'admin')->get()->each(function (User $admin) use ($hosting, $ticket, $adminUrl) {
