@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ProvisionHosting;
 use App\Jobs\ProvisionDomain;
 use App\Models\Order;
+use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -163,6 +164,14 @@ class PaymentController
                 'provisioning_status' => 'queued',
                 'provisioning_error' => null,
             ]);
+
+            $order->user?->notify(new VesselhostNotification(
+                'Payment confirmed',
+                'Payment for order ' . $order->number . ' has been confirmed. Your services are being prepared.',
+                '/dashboard/orders',
+                'payment_confirmed',
+                'in_app'
+            ));
 
             ProvisionHosting::dispatch($order->id)->afterCommit();
             foreach ($order->items()->where('type', 'domain')->pluck('id') as $domainItemId) {
