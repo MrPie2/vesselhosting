@@ -9,6 +9,7 @@ use App\Models\DomainPrice;
 use App\Models\Hosting;
 use App\Models\Order;
 use App\Models\Plan;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,33 @@ class AdminController
     {
         $hosting = Hosting::with('user', 'domainRelation', 'plan')->latest()->paginate(25);
         return view('admin.hosting', compact('hosting'));
+    }
+
+    public function supportTickets()
+    {
+        $tickets = SupportTicket::with(['user', 'hosting'])
+            ->latest()
+            ->paginate(25);
+
+        $ticketCounts = [
+            'open' => SupportTicket::where('status', 'open')->count(),
+            'in_progress' => SupportTicket::where('status', 'in_progress')->count(),
+            'resolved' => SupportTicket::where('status', 'resolved')->count(),
+            'closed' => SupportTicket::where('status', 'closed')->count(),
+        ];
+
+        return view('admin.support', compact('tickets', 'ticketCounts'));
+    }
+
+    public function updateSupportTicket(Request $request, SupportTicket $ticket)
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:open,in_progress,resolved,closed'],
+        ]);
+
+        $ticket->update(['status' => $data['status']]);
+
+        return back()->with('status', 'Support ticket status updated.');
     }
 
     public function plans()
