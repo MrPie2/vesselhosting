@@ -46,7 +46,7 @@ class ProvisionHosting implements ShouldQueue
                     'provisioning_status' => 'failed',
                     'provisioning_error' => 'The hosting account linked to this renewal invoice could not be found.',
                 ]);
-                throw new \\RuntimeException('The hosting account linked to this renewal invoice could not be found.');
+                throw new \RuntimeException('The hosting account linked to this renewal invoice could not be found.');
             }
 
             $months = max(1, (int) ($meta['months'] ?? $hostingRenewalItem->quantity ?? 1));
