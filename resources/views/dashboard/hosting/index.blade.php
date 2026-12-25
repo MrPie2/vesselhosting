@@ -19,7 +19,7 @@
         {{ $hosting->server_hostname ?: 'Pending' }}</div></div>
         @unless($accessUnavailable)
             <a class="btn btn-vh w-100 mt-4" href="{{ route('dashboard.hosting.show',$hosting) }}">Manage hosting</a>
-            <a class="btn btn-secondary w-100 mt-3" target="_blank" href="{{ $loginUrl }}">Login to cPanel</a>
+            <a class="btn btn-secondary w-100 mt-3" target="_blank" rel="noopener" href="{{ route('dashboard.hosting.cpanel-login', $hosting) }}">Login to cPanel</a>
         @else
             <div class="alert alert-secondary small mt-4 mb-0">
                 @if($accountStatus === 'terminated' || $provisioningStatus === 'terminated')
