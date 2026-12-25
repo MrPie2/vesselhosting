@@ -69,8 +69,8 @@
                         <a href="{{ route('dashboard.deployment.github.connect') }}" class="btn btn-outline-secondary btn-sm">Reconnect</a>
                     </div>
                 @else
-                    <div class="small text-secondary mb-2">Authorize Vesselhost through GitHub. We never ask for your GitHub password or a personal access token.</div>
-                    <a href="{{ route('dashboard.deployment.github.connect') }}" class="btn btn-dark btn-sm"><i class="bi bi-github me-1"></i> Connect your GitHub account</a>
+                    <div class="small text-secondary mb-2">Install the Vesselhost GitHub App on your account, then authorize it. Choose all repositories if you want Vesselhost to access repositories you create later. We never ask for your GitHub password or a personal access token.</div>
+                    <a href="{{ route('dashboard.deployment.github.connect') }}" class="btn btn-dark btn-sm"><i class="bi bi-github me-1"></i> Install & connect GitHub</a>
                 @endif
             </div>
             @if($hostings->isEmpty())
