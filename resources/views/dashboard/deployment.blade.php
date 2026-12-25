@@ -8,6 +8,10 @@
     <span class="badge text-bg-light rounded-pill px-3 py-2"><i class="bi bi-rocket-takeoff me-1"></i> Automated deployments</span>
 </div>
 
+@if(session('status'))
+    <div class="alert alert-success rounded-3">{{ session('status') }}</div>
+@endif
+
 @if($errors->any())
     <div class="alert alert-danger rounded-3">{{ $errors->first() }}</div>
 @endif
