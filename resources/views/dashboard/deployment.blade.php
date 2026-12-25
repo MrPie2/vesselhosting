@@ -3,7 +3,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">Application Deployment</h2>
-        <p class="text-secondary mb-0">Connect your GitHub project and let Vesselhost prepare the right production deployment.</p>
+        <p class="text-secondary mb-0">Connect your own GitHub account and deploy repositories that you own.</p>
     </div>
     <span class="badge text-bg-light rounded-pill px-3 py-2"><i class="bi bi-rocket-takeoff me-1"></i> Automated deployments</span>
 </div>
@@ -37,11 +37,11 @@
                             <input class="form-control" name="repository_name" value="{{ old('repository_name', $repoPrompt['repository_name']) }}" required maxlength="100" pattern="[A-Za-z0-9_.-]+">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Your GitHub username</label>
-                            <input class="form-control" name="github_username" value="{{ old('github_username') }}" placeholder="your-github-username" required maxlength="39" pattern="[A-Za-z0-9-]+">
+                            <label class="form-label small fw-semibold">GitHub account</label>
+                            <input class="form-control" value="{{ $githubConnection?->github_login ? '@'.$githubConnection->github_login : 'Not connected' }}" disabled>
                         </div>
                     </div>
-                    <div class="small text-secondary mt-2">The repository will be private. Vesselhost will send your GitHub account an invitation with push access. You must accept the invitation before pushing your code.</div>
+                    <div class="small text-secondary mt-2">The repository will be private and created in your own GitHub account. Vesselhost will not own it or invite you as a collaborator.</div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" class="btn btn-vh btn-sm"><i class="bi bi-plus-circle me-1"></i> Create private repository</button>
                         <a href="{{ route('dashboard.deployment') }}" class="btn btn-outline-secondary btn-sm">Skip</a>
@@ -57,7 +57,21 @@
         <div class="table-card p-4 h-100">
             <div class="d-flex align-items-center gap-2 mb-3">
                 <span class="feature-icon"><i class="bi bi-github"></i></span>
-                <div><h5 class="fw-bold mb-0">Connect GitHub</h5><div class="small text-secondary">Choose a repository and destination.</div></div>
+                <div><h5 class="fw-bold mb-0">Connect GitHub</h5><div class="small text-secondary">Authorize your account, then choose a repository and destination.</div></div>
+            </div>
+            <div class="border rounded-3 p-3 mb-3">
+                @if($githubConnection)
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-semibold"><i class="bi bi-check-circle-fill text-success me-1"></i> GitHub connected</div>
+                            <div class="small text-secondary">Signed in as <strong>{{ '@'.$githubConnection->github_login }}</strong>. Repositories remain in your account.</div>
+                        </div>
+                        <a href="{{ route('dashboard.deployment.github.connect') }}" class="btn btn-outline-secondary btn-sm">Reconnect</a>
+                    </div>
+                @else
+                    <div class="small text-secondary mb-2">Authorize Vesselhost through GitHub. We never ask for your GitHub password or a personal access token.</div>
+                    <a href="{{ route('dashboard.deployment.github.connect') }}" class="btn btn-dark btn-sm"><i class="bi bi-github me-1"></i> Connect your GitHub account</a>
+                @endif
             </div>
             @if($hostings->isEmpty())
                 <div class="alert alert-info small mb-0">You need an active cPanel hosting account before configuring a deployment.</div>
@@ -78,11 +92,6 @@
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">GitHub repository URL</label>
                         <input class="form-control" type="url" name="repository_url" value="{{ old('repository_url') }}" placeholder="https://github.com/username/project" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">GitHub fine-grained token <span class="text-secondary fw-normal">(private repositories)</span></label>
-                        <input class="form-control" type="password" name="github_token" autocomplete="new-password" placeholder="github_pat_…">
-                        <div class="form-text">Use a fine-grained token restricted to this repository with Contents: Read access. If CI/CD is enabled, grant Contents and Workflows: Read and write. Vesselhost encrypts the token at rest. Never enter your GitHub password.</div>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -105,7 +114,7 @@
                             <label class="form-check-label small" for="run-migrations"><strong>Allow Laravel migrations during deployment</strong><span class="d-block text-secondary">Off by default. Database changes can affect live data.</span></label>
                         </div>
                     </div>
-                    <button class="btn btn-vh w-100 mt-3" type="submit"><i class="bi bi-git me-1"></i> Connect & inspect project</button>
+                    <button class="btn btn-vh w-100 mt-3" type="submit" @disabled(!$githubConnection)><i class="bi bi-git me-1"></i> Connect & inspect project</button>
                 </form>
             @endif
         </div>
@@ -180,7 +189,7 @@
         <div class="text-center py-5">
             <i class="bi bi-cloud-arrow-up fs-1 text-secondary"></i>
             <div class="fw-semibold mt-2">No projects connected yet</div>
-            <div class="small text-secondary">Connect a GitHub repository to begin setting up your first deployment.</div>
+            <div class="small text-secondary">Connect your GitHub account, then link a repository to begin setting up your first deployment.</div>
         </div>
     @endforelse
 </div>
