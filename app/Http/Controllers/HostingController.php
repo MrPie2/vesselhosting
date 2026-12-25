@@ -26,6 +26,8 @@ class HostingController
         $tickets = $hosting->supportTickets()->latest()->take(5)->get();
         $accountSummary = null;
         $accountSummaryError = null;
+        $emailAccounts = [];
+        $databases = [];
 
         if ($hosting->username && !in_array(strtolower((string) $hosting->status), ['suspended', 'terminated'], true)) {
             try {
@@ -42,6 +44,31 @@ class HostingController
 
         $accessUnavailable = in_array(strtolower((string) $hosting->status), ['suspended', 'terminated'], true)
             || strtolower((string) $hosting->provisioning_status) === 'terminated';
+
+        if (!$accessUnavailable && strtolower((string) $hosting->status) === 'active'
+            && !in_array(strtolower((string) $hosting->provisioning_status), ['failed', 'pending', 'processing'], true)
+            && $hosting->username && $hosting->server_hostname) {
+            $whm = app(WhmApiService::class);
+
+            try {
+                $emailPayload = $whm->uapi($hosting, 'Email', 'list_pops');
+                $emailAccounts = $this->uapiData($emailPayload);
+            } catch (Throwable $exception) {
+                report($exception);
+                $emailAccountsError = 'Email account information is temporarily unavailable.';
+            }
+
+            try {
+                $databasePayload = $whm->uapi($hosting, 'Mysql', 'list_databases');
+                $databases = $this->uapiData($databasePayload);
+            } catch (Throwable $exception) {
+                report($exception);
+                $databasesError = 'Database information is temporarily unavailable.';
+            }
+        }
+
+        $emailAccountsError = $emailAccountsError ?? null;
+        $databasesError = $databasesError ?? null;
 
         return view('dashboard.hosting.show', compact(
             'hosting',
