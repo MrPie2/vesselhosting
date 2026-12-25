@@ -117,7 +117,7 @@
                                             <div class="fw-semibold">Unsuspend hosting</div>
                                             <div class="form-text">Restore access to this cPanel account.</div>
                                         </div>
-                                        <button class="btn btn-success" type="submit" onclick="return confirm('Unsuspend this hosting account?')">Unsuspend</button>
+                                        <button id="unsuspend-button-{{ $account->id }}" class="btn btn-success" type="submit" onclick="return confirm('Unsuspend this hosting account?')">Unsuspend</button>
                                     </div>
                                 </form>
                             @else
@@ -126,7 +126,7 @@
                                     <label class="form-label fw-semibold">Suspend hosting account</label>
                                     <div class="input-group">
                                         <input class="form-control" name="reason" required maxlength="255" placeholder="Reason for suspension">
-                                        <button class="btn btn-outline-danger" type="submit" onclick="return confirm('Suspend this hosting account? The customer website and services may become unavailable.')">Suspend</button>
+                                        <button id="suspend-button-{{ $account->id }}" class="btn btn-outline-danger" type="submit" onclick="return confirm('Suspend this hosting account? The customer website and services may become unavailable.')">Suspend</button>
                                     </div>
                                 </form>
                             @endif
@@ -250,4 +250,33 @@
 </div>
 
 <div class="mt-4">{{ $hosting->links() }}</div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    const hostingId = params.get('focus_hosting');
+    if (!hostingId) return;
+
+    const panel = document.getElementById('hosting-actions-' + hostingId);
+    const action = document.getElementById('suspend-button-' + hostingId)
+        || document.getElementById('unsuspend-button-' + hostingId);
+
+    if (!panel || !action || !window.bootstrap?.Collapse) return;
+
+    const focusAction = function () {
+        action.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        action.focus({ preventScroll: true });
+        action.classList.add('border', 'border-2', 'border-danger');
+    };
+
+    if (panel.classList.contains('show')) {
+        focusAction();
+    } else {
+        panel.addEventListener('shown.bs.collapse', focusAction, { once: true });
+        window.bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).show();
+    }
+});
+</script>
+@endpush
+
 @endsection
