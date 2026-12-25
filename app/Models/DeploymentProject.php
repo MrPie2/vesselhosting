@@ -11,13 +11,13 @@ class DeploymentProject extends Model
     protected $fillable = [
         'user_id', 'hosting_id', 'repository_url', 'repository_owner',
         'repository_name', 'branch', 'project_type', 'deploy_path',
-        'ci_cd_enabled', 'run_migrations', 'github_token', 'status',
+        'ci_cd_enabled', 'run_migrations', 'github_token', 'ssh_key_name',\n        'ssh_private_key', 'ssh_public_key', 'ssh_authorized_at', 'status',
     ];
 
-    protected $hidden = ['github_token'];
+    protected $hidden = ['github_token', 'ssh_private_key', 'ssh_public_key'];
 
     protected $casts = [
-        'github_token' => 'encrypted',
+        'github_token' => 'encrypted',\n        'ssh_private_key' => 'encrypted',\n        'ssh_authorized_at' => 'datetime',
         'ci_cd_enabled' => 'boolean',
         'run_migrations' => 'boolean',
     ];
