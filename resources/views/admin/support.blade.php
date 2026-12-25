@@ -63,7 +63,7 @@
                 <div style="white-space:pre-wrap">{{ $ticket->message }}</div>
             </div>
             @foreach($ticket->messages as $reply)
-                <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'text-white' : 'border' }}" style="{{ $reply->sender_role === 'admin' ? 'background:#6f42c1;color:#fff' : 'background:#fff;color:#212529' }}">
+                <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'border' : 'border' }}" style="{{ $reply->sender_role === 'admin' ? 'background:#f5f0ff;color:#4b2a7b;border-color:#e7dcff' : 'background:#fff;color:#212529' }}">
                     <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                         <span class="small fw-semibold">
                             @if($reply->sender_role === 'admin')
