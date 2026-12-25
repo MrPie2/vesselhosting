@@ -29,7 +29,7 @@ class HostingTicketController
             $data['subject'] = 'Hosting suspension request: ' . $hosting->domain;
         }
 
-        SupportTicket::create([
+        $ticket = SupportTicket::create([
             'user_id' => (string) Auth::id(),
             'hosting_id' => $hosting->id,
             'type' => $data['type'],
@@ -37,6 +37,21 @@ class HostingTicketController
             'message' => $data['message'],
             'status' => 'open',
         ]);
+
+        if ($data['type'] === 'suspension') {
+            $adminUrl = route('admin.hosting', ['focus_hosting' => $hosting->id])
+                . '#suspend-button-' . $hosting->id;
+
+            User::where('role', 'admin')->get()->each(function (User $admin) use ($hosting, $ticket, $adminUrl) {
+                $admin->notify(new VesselhostNotification(
+                    'Hosting suspension requested',
+                    ($ticket->user?->name ?: 'A customer') . ' requested suspension of ' . ($hosting->domain ?: 'hosting account #' . $hosting->id) . '. Review the request before taking action.',
+                    $adminUrl,
+                    'suspension_request',
+                    'in_app'
+                ));
+            });
+        }
 
         return back()->with('status', $data['type'] === 'suspension'
             ? 'Your suspension request has been sent to Vesselhost support. The account remains active until the request is reviewed.'
