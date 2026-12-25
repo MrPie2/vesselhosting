@@ -82,6 +82,8 @@ Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dash
     Route::delete('/domains/{domain}/dns/{record}',[DnsRecordController::class,'destroy'])->name('dns.destroy');
 
     Route::get('/deployment',[DeploymentController::class,'index'])->name('deployment');
+    Route::get('/deployment/github/connect',[DeploymentController::class,'redirectToGithub'])->name('deployment.github.connect');
+    Route::get('/deployment/github/callback',[DeploymentController::class,'githubCallback'])->name('deployment.github.callback');
     Route::post('/deployment/connect',[DeploymentController::class,'connect'])->name('deployment.connect');
     Route::post('/deployment/create-repository',[DeploymentController::class,'createRepository'])->name('deployment.create-repository');
     Route::post('/deployment/{project}/prepare-ssh',[DeploymentController::class,'prepareSsh'])->whereNumber('project')->name('deployment.prepare-ssh');
