@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Hosting;
 use App\Models\SupportTicket;
+use App\Models\User;
+use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
