@@ -13,6 +13,8 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminSupportController;
+use App\Http\Controllers\AdminBroadcastController;
+use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\AdminHostingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
@@ -76,6 +78,9 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::delete('/hosting/{hosting}/databases',[HostingServiceController::class,'destroyDatabase'])->whereNumber('hosting')->name('hosting.databases.destroy');
     Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
+    Route::get('/notifications',[CustomerNotificationController::class,'index'])->name('notifications');
+    Route::post('/notifications/read-all',[CustomerNotificationController::class,'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{notification}',[CustomerNotificationController::class,'read'])->name('notifications.read');
     Route::get('/support',[CustomerSupportController::class,'index'])->name('support');
     Route::post('/support/{ticket}/reply',[CustomerSupportController::class,'reply'])->name('support.reply');
     Route::post('/support',[CustomerSupportController::class,'store'])->name('support.store');
@@ -91,6 +96,8 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/customers',[AdminController::class,'customers'])->name('customers');
+    Route::get('/broadcasts',[AdminBroadcastController::class,'index'])->name('broadcasts');
+    Route::post('/broadcasts',[AdminBroadcastController::class,'store'])->name('broadcasts.store');
     Route::get('/support',[AdminSupportController::class,'index'])->name('support');
     Route::post('/support/{ticket}/reply',[AdminSupportController::class,'reply'])->name('support.reply');
     Route::patch('/support/{ticket}',[AdminSupportController::class,'updateStatus'])->name('support.update');
