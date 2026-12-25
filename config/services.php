@@ -40,6 +40,11 @@ return [
         'ngn_per_usd' => env('PAYSTACK_NGN_PER_USD', 1398.59),
     ],
 
+    'github_deployment' => [
+        'owner' => env('GITHUB_DEPLOYMENT_OWNER'),
+        'token' => env('GITHUB_DEPLOYMENT_TOKEN'),
+    ],
+
     'whm' => [
         // JSON object keyed by the exact hostname stored in hostings.server_hostname.
         // Each value contains that server's WHM username and API token.
