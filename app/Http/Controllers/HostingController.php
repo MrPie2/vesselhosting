@@ -163,7 +163,21 @@ class HostingController
             'databasesError',
             'databaseUsers',
             'databaseUsersError',
-            'accessUnavailable'
+            'accessUnavailable',
+            'diskAvailable',
+            'diskUnlimited',
+            'diskUsedFormatted',
+            'diskRemainingFormatted',
+            'diskLimitFormatted',
+            'diskUsedPercent',
+            'bandwidthUsageError',
+            'bandwidthUsedBytes',
+            'bandwidthUnlimited',
+            'bandwidthLimitBytes',
+            'bandwidthUsedFormatted',
+            'bandwidthRemainingFormatted',
+            'bandwidthLimitFormatted',
+            'bandwidthUsedPercent'
         ));
     }
     private function parseStorageBytes(mixed $value): ?float
