@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use RuntimeException;
 
 class DeploymentController
 {
@@ -90,9 +91,16 @@ class DeploymentController
             $repoResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}");
 
             if ($repoResponse->status() === 404) {
-                throw ValidationException::withMessages([
-                    'repository_url' => 'GitHub could not find this repository. For a private repository, provide a GitHub fine-grained token with repository contents read access.',
-                ]);
+                return back()
+                    ->withInput($request->except('github_token'))
+                    ->with('repo_creation_prompt', [
+                        'repository_name' => $repository,
+                        'hosting_id' => $hosting->id,
+                        'branch' => $data['branch'] ?? '',
+                        'deploy_path' => $data['deploy_path'],
+                        'ci_cd_enabled' => $request->boolean('ci_cd_enabled'),
+                        'run_migrations' => $request->boolean('run_migrations'),
+                    ]);
             }
 
             if ($repoResponse->status() === 401 || $repoResponse->status() === 403) {
@@ -140,6 +148,141 @@ class DeploymentController
 
             return back()->withInput($request->except('github_token'))
                 ->withErrors(['deployment' => 'Could not inspect this GitHub repository. Confirm its URL, token permissions and GitHub availability.']);
+        }
+    }
+
+    public function createRepository(Request $request)
+    {
+        $data = $request->validate([
+            'hosting_id' => ['required', 'integer'],
+            'repository_name' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_.-]+$/'],
+            'github_username' => ['required', 'string', 'max:39', 'regex:/^[A-Za-z0-9-]+$/'],
+            'branch' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
+            'deploy_path' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
+            'ci_cd_enabled' => ['nullable', 'boolean'],
+            'run_migrations' => ['nullable', 'boolean'],
+        ]);
+
+        if (preg_match('/(^|\/)\.\.?($|\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\')) {
+            throw ValidationException::withMessages([
+                'deploy_path' => 'Choose a relative directory without dot segments or backslashes.',
+            ]);
+        }
+
+        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
+        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
+        abort_unless(
+            strtolower((string) $hosting->status) === 'active'
+            && filled($hosting->username)
+            && filled($hosting->server_hostname),
+            403,
+            'Choose an active hosting account with a configured cPanel username and server.'
+        );
+
+        $owner = trim((string) config('services.github_deployment.owner'));
+        $token = trim((string) config('services.github_deployment.token'));
+
+        if ($owner === '' || $token === '') {
+            return back()->withInput()->withErrors([
+                'deployment' => 'Vesselhost GitHub repository creation is not configured yet. Please connect an existing repository or contact support.',
+            ]);
+        }
+
+        $api = Http::acceptJson()->withToken($token)->timeout(30);
+        $repositoryName = $data['repository_name'];
+
+        try {
+            $ownerResponse = $api->get("https://api.github.com/users/{$owner}");
+            $ownerResponse->throw();
+            $ownerType = (string) $ownerResponse->json('type');
+
+            if ($ownerType === 'Organization') {
+                $createResponse = $api->post("https://api.github.com/orgs/{$owner}/repos", [
+                    'name' => $repositoryName,
+                    'private' => true,
+                    'auto_init' => true,
+                    'description' => 'Private application repository provisioned by Vesselhost.',
+                ]);
+            } else {
+                $authenticatedUser = $api->get('https://api.github.com/user');
+                $authenticatedUser->throw();
+
+                if (strcasecmp((string) $authenticatedUser->json('login'), $owner) !== 0) {
+                    throw new RuntimeException('The configured GitHub token does not belong to the configured Vesselhost repository owner.');
+                }
+
+                $createResponse = $api->post('https://api.github.com/user/repos', [
+                    'name' => $repositoryName,
+                    'private' => true,
+                    'auto_init' => true,
+                    'description' => 'Private application repository provisioned by Vesselhost.',
+                ]);
+            }
+
+            if ($createResponse->status() === 422) {
+                throw ValidationException::withMessages([
+                    'repository_name' => 'That repository name is already in use under the Vesselhost GitHub account. Connect the existing repository instead or choose another name.',
+                ]);
+            }
+
+            $createResponse->throw();
+            $repositoryData = $createResponse->json();
+            $repositoryOwner = (string) data_get($repositoryData, 'owner.login', $owner);
+            $fullName = $repositoryOwner . '/' . $repositoryName;
+
+            // Invite the customer's GitHub account with push access. The customer
+            // must accept GitHub's invitation before they can push to this repo.
+            $inviteResponse = $api->put(
+                "https://api.github.com/repos/{$repositoryOwner}/{$repositoryName}/collaborators/{$data['github_username']}",
+                ['permission' => 'push']
+            );
+
+            if (!in_array($inviteResponse->status(), [201, 204], true)) {
+                report(new RuntimeException('GitHub repository was created, but collaborator invitation failed: ' . $inviteResponse->body()));
+
+                return back()->withInput()->withErrors([
+                    'deployment' => 'The private repository was created, but GitHub could not invite that username. Check the GitHub username and Vesselhost token collaborator permissions, then contact support to complete access.',
+                ]);
+            }
+
+            $rootFilesResponse = $api->get("https://api.github.com/repos/{$fullName}/contents");
+            $rootFilesResponse->throw();
+            $rootFiles = collect($rootFilesResponse->json())
+                ->pluck('name')
+                ->filter()
+                ->map(fn ($name) => strtolower($name))
+                ->all();
+
+            $branch = trim((string) ($data['branch'] ?? '')) ?: (string) data_get($repositoryData, 'default_branch', 'main');
+            $projectType = $this->detectProjectType($api, $repositoryOwner, $repositoryName, $rootFiles);
+
+            DeploymentProject::create([
+                'user_id' => Auth::id(),
+                'hosting_id' => $hosting->id,
+                'repository_url' => "https://github.com/{$repositoryOwner}/{$repositoryName}.git",
+                'repository_owner' => $repositoryOwner,
+                'repository_name' => $repositoryName,
+                'branch' => $branch,
+                'project_type' => $projectType,
+                'deploy_path' => trim($data['deploy_path'], '/'),
+                'ci_cd_enabled' => (bool) ($data['ci_cd_enabled'] ?? false),
+                'run_migrations' => (bool) ($data['run_migrations'] ?? false),
+                'github_token' => $token,
+                'status' => 'connected',
+            ]);
+
+            return redirect()->route('dashboard.deployment')->with(
+                'status',
+                "Private repository {$fullName} was created. A push-access invitation was sent to @{$data['github_username']}. They must accept it on GitHub before pushing code."
+            );
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withInput()->withErrors([
+                'deployment' => 'Vesselhost could not create the GitHub repository. Check the configured GitHub owner, token permissions and repository availability.',
+            ]);
         }
     }
 
