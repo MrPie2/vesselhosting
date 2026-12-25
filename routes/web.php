@@ -69,6 +69,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::post('/hosting/{hosting}/emails',[HostingServiceController::class,'storeEmail'])->whereNumber('hosting')->name('hosting.emails.store');
     Route::delete('/hosting/{hosting}/emails',[HostingServiceController::class,'destroyEmail'])->whereNumber('hosting')->name('hosting.emails.destroy');
     Route::post('/hosting/{hosting}/databases',[HostingServiceController::class,'storeDatabase'])->whereNumber('hosting')->name('hosting.databases.store');
+    Route::post('/hosting/{hosting}/database-users',[HostingServiceController::class,'storeDatabaseUser'])->whereNumber('hosting')->name('hosting.database-users.store');
     Route::delete('/hosting/{hosting}/databases',[HostingServiceController::class,'destroyDatabase'])->whereNumber('hosting')->name('hosting.databases.destroy');
     Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
