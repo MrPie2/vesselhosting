@@ -41,15 +41,13 @@ return [
     ],
 
     'github_deployment' => [
-        'owner' => env('GITHUB_DEPLOYMENT_OWNER'),
-        'token' => env('GITHUB_DEPLOYMENT_TOKEN'),
+        'client_id' => env('GITHUB_DEPLOYMENT_CLIENT_ID'),
+        'client_secret' => env('GITHUB_DEPLOYMENT_CLIENT_SECRET'),
+        'redirect' => env('GITHUB_DEPLOYMENT_REDIRECT_URI'),
     ],
 
     'whm' => [
-        // JSON object keyed by the exact hostname stored in hostings.server_hostname.
-        // Each value contains that server's WHM username and API token.
         'servers' => json_decode((string) env('WHM_SERVERS', '{}'), true) ?: [],
-        // Legacy single-server fallback is only used when hostnames match exactly.
         'hostname' => env('WHM_HOSTNAME'),
         'username' => env('WHM_USERNAME'),
         'token' => env('WHM_API_TOKEN'),
