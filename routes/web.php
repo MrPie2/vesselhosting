@@ -113,6 +113,9 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('/hosting/{hosting}/renewal-invoice',[AdminInvoiceController::class,'hostingRenewal'])->name('hosting.renewal-invoice');
     Route::post('/domains/{domain}/renewal-invoice',[AdminInvoiceController::class,'domainRenewal'])->name('domains.renewal-invoice');
     Route::post('/orders/{order}/confirm-domain-renewal',[AdminInvoiceController::class,'confirmDomainRenewal'])->name('orders.confirm-domain-renewal');
+    Route::get('/notifications',[CustomerNotificationController::class,'index'])->name('notifications');
+    Route::post('/notifications/read-all',[CustomerNotificationController::class,'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{notification}',[CustomerNotificationController::class,'read'])->name('notifications.read');
     Route::get('/broadcasts',[AdminBroadcastController::class,'index'])->name('broadcasts');
     Route::post('/broadcasts',[AdminBroadcastController::class,'store'])->name('broadcasts.store');
     Route::get('/support',[AdminSupportController::class,'index'])->name('support');
