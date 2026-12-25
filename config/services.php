@@ -41,6 +41,7 @@ return [
     ],
 
     'github_deployment' => [
+        'app_slug' => env('GITHUB_DEPLOYMENT_APP_SLUG'),
         'client_id' => env('GITHUB_DEPLOYMENT_CLIENT_ID'),
         'client_secret' => env('GITHUB_DEPLOYMENT_CLIENT_SECRET'),
         'redirect' => env('GITHUB_DEPLOYMENT_REDIRECT_URI'),
