@@ -7,6 +7,7 @@ use App\Http\Controllers\DnsRecordController;
 use App\Http\Controllers\DomainController;
 use App\Http\Controllers\DomainSearchController;
 use App\Http\Controllers\HostingController;
+use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\HostingTicketController;
 use App\Http\Controllers\CustomerSupportController;
 use App\Http\Controllers\HostingServiceController;
@@ -79,6 +80,10 @@ Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dash
     Route::post('/domains/{domain}/nameservers',[DomainController::class,'updateNameservers'])->name('domains.nameservers');
     Route::post('/domains/{domain}/dns',[DnsRecordController::class,'store'])->name('dns.store');
     Route::delete('/domains/{domain}/dns/{record}',[DnsRecordController::class,'destroy'])->name('dns.destroy');
+
+    Route::get('/deployment',[DeploymentController::class,'index'])->name('deployment');
+    Route::post('/deployment/repositories',[DeploymentController::class,'storeRepository'])->name('deployment.repositories.store');
+    Route::post('/deployment/deploy',[DeploymentController::class,'deploy'])->name('deployment.deploy');
 
     Route::get('/hosting',[HostingController::class,'index'])->name('hosting');
     Route::get('/hosting/{hosting}/cpanel-login',[HostingController::class,'loginToCpanel'])->whereNumber('hosting')->name('hosting.cpanel-login');
