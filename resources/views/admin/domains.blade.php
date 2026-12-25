@@ -76,6 +76,27 @@
                         </form>
                     @endif
                 </div>
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#domain-renewal-invoice-{{ $domain->id }}">
+                        <i class="bi bi-receipt me-1"></i> Create renewal invoice
+                    </button>
+                    <div class="collapse mt-2" id="domain-renewal-invoice-{{ $domain->id }}">
+                        <form method="POST" action="{{ route('admin.domains.renewal-invoice', $domain) }}" class="border rounded-3 p-3" style="min-width:280px">
+                            @csrf
+                            <div class="fw-semibold small mb-2">Domain renewal invoice · {{ $domain->domain }}</div>
+                            <div class="mb-2"><label class="form-label small">Renewal period</label><select class="form-select form-select-sm" name="years" required><option value="1" selected>1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option></select></div>
+                            <div class="mb-2"><label class="form-label small">Amount</label><input class="form-control form-control-sm" type="number" name="amount" min="0.01" step="0.01" required placeholder="Invoice total"></div>
+                            <div class="mb-2"><label class="form-label small">Currency</label><input class="form-control form-control-sm text-uppercase" name="currency" value="NGN" minlength="3" maxlength="3" required></div>
+                            <div class="mb-2"><label class="form-label small">Invoice note (optional)</label><input class="form-control form-control-sm" name="note" maxlength="500"></div>
+                            <button class="btn btn-sm btn-success" type="submit" onclick="return confirm('Create a pending domain renewal invoice for this customer?')">Create invoice</button>
+                            @if($source !== 'vesselhost' || !$domain->reseller_order_id)
+                                <div class="form-text mt-2 text-warning">This domain is not currently linked to a Vesselhost registrar order. The invoice will be created, but renewal with the external registrar will need separate handling.</div>
+                            @else
+                                <div class="form-text mt-2">The invoice will be added to the customer's Billing area and linked to this domain record.</div>
+                            @endif
+                        </form>
+                    </div>
+                </div>
             </td>
         </tr>
     @empty
