@@ -1,59 +1,138 @@
 @extends('layouts.dashboard')
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div><h2 class="fw-bold mb-1">Deployment</h2><p class="text-secondary mb-0">Connect GitHub or GitLab repositories and deploy to your cPanel hosting.</p></div>
-    <span class="badge text-bg-light rounded-pill px-3 py-2"><i class="bi bi-git me-1"></i> Git deployment</span>
+    <div>
+        <h2 class="fw-bold mb-1">Application Deployment</h2>
+        <p class="text-secondary mb-0">Connect your GitHub project and let Vesselhost prepare the right production deployment.</p>
+    </div>
+    <span class="badge text-bg-light rounded-pill px-3 py-2"><i class="bi bi-rocket-takeoff me-1"></i> Automated deployments</span>
 </div>
-@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+
+@if($errors->any())
+    <div class="alert alert-danger rounded-3">{{ $errors->first() }}</div>
+@endif
+
 <div class="row g-4">
-    <div class="col-xl-4"><div class="table-card p-4 h-100">
-        <h5 class="fw-bold mb-3"><i class="bi bi-hdd-network text-vh me-2"></i>Choose hosting</h5>
-        @if($hostings->isEmpty())<div class="alert alert-info small mb-0">You need an active cPanel hosting account before configuring deployment.</div>
-        @else
-        <form method="GET" action="{{ route('dashboard.deployment') }}"><label class="form-label small fw-semibold">Hosting account</label>
-            <select class="form-select" name="hosting" onchange="this.form.submit()" required><option value="">Choose hosting</option>
-            @foreach($hostings as $hosting)<option value="{{ $hosting->id }}" @selected($selectedHosting?->id === $hosting->id)>{{ $hosting->domain ?: 'Hosting #'.$hosting->id }} · {{ $hosting->username }}</option>@endforeach
-            </select>
-        </form>
-        @if($selectedHosting)<div class="border rounded-3 p-3 mt-3"><div class="small text-secondary">Selected destination</div><div class="fw-bold">{{ $selectedHosting->domain }}</div><div class="small text-secondary">{{ $selectedHosting->server_hostname }} · {{ $selectedHosting->username }}</div></div>@endif
-        @endif
-    </div></div>
-    <div class="col-xl-8"><div class="table-card p-4">
-        <h5 class="fw-bold mb-3"><i class="bi bi-git text-vh me-2"></i>Connect a repository</h5>
-        @if(!$selectedHosting)<p class="small text-secondary mb-0">Select an active hosting account first.</p>
-        @else
-        <form method="POST" action="{{ route('dashboard.deployment.repositories.store') }}">@csrf
-            <input type="hidden" name="hosting_id" value="{{ $selectedHosting->id }}">
-            <div class="mb-3"><label class="form-label small fw-semibold">Repository name</label><input class="form-control" name="name" placeholder="my-website" pattern="[A-Za-z0-9._-]+" maxlength="64" required></div>
-            <div class="mb-3"><label class="form-label small fw-semibold">HTTPS clone URL</label><input class="form-control" type="url" name="repository_url" placeholder="https://github.com/username/project.git" required><div class="form-text">Works with GitHub and GitLab. Private repositories require SSH access configured in cPanel.</div></div>
-            <div class="mb-3"><label class="form-label small fw-semibold">Repository folder name</label><input class="form-control" name="directory" value="my-website" pattern="[A-Za-z0-9._-]+" maxlength="64" required><div class="form-text">Created inside your cPanel account's repositories directory.</div></div>
-            <button class="btn btn-vh" type="submit"><i class="bi bi-link-45deg me-1"></i> Connect repository</button>
-        </form>
-        @endif
-    </div></div>
+    <div class="col-xl-5">
+        <div class="table-card p-4 h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="feature-icon"><i class="bi bi-github"></i></span>
+                <div><h5 class="fw-bold mb-0">Connect GitHub</h5><div class="small text-secondary">Choose a repository and destination.</div></div>
+            </div>
+            @if($hostings->isEmpty())
+                <div class="alert alert-info small mb-0">You need an active cPanel hosting account before configuring a deployment.</div>
+            @else
+                <form method="POST" action="{{ route('dashboard.deployment.connect') }}">
+                    @csrf
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Destination hosting</label>
+                        <select class="form-select" name="hosting_id" required>
+                            <option value="">Choose hosting account</option>
+                            @foreach($hostings as $hosting)
+                                <option value="{{ $hosting->id }}" @selected(old('hosting_id') == $hosting->id)>
+                                    {{ $hosting->domain ?: 'Hosting #'.$hosting->id }} · {{ $hosting->username }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">GitHub repository URL</label>
+                        <input class="form-control" type="url" name="repository_url" value="{{ old('repository_url') }}" placeholder="https://github.com/username/project" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">GitHub fine-grained token <span class="text-secondary fw-normal">(private repositories)</span></label>
+                        <input class="form-control" type="password" name="github_token" autocomplete="new-password" placeholder="github_pat_…">
+                        <div class="form-text">Use a fine-grained token restricted to this repository with Contents: Read access. Vesselhost encrypts the token at rest. Never enter your GitHub password.</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Production branch</label>
+                            <input class="form-control" name="branch" value="{{ old('branch') }}" placeholder="Auto-detect default">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Deployment directory</label>
+                            <input class="form-control" name="deploy_path" value="{{ old('deploy_path', 'public_html') }}" pattern="[A-Za-z0-9._/-]+" required>
+                        </div>
+                    </div>
+                    <div class="border rounded-3 p-3 mt-3">
+                        <div class="fw-semibold small mb-2">Deployment options</div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="ci_cd_enabled" value="1" id="ci-cd-enabled" @checked(old('ci_cd_enabled'))>
+                            <label class="form-check-label small" for="ci-cd-enabled"><strong>Enable CI/CD</strong><span class="d-block text-secondary">Prepare automatic production deployments when this branch is pushed to GitHub.</span></label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="run_migrations" value="1" id="run-migrations" @checked(old('run_migrations'))>
+                            <label class="form-check-label small" for="run-migrations"><strong>Allow Laravel migrations during deployment</strong><span class="d-block text-secondary">Off by default. Database changes can affect live data.</span></label>
+                        </div>
+                    </div>
+                    <button class="btn btn-vh w-100 mt-3" type="submit"><i class="bi bi-git me-1"></i> Connect & inspect project</button>
+                </form>
+            @endif
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="table-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Vesselhost detects your application</h5>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <i class="bi bi-braces fs-3 text-vh"></i>
+                        <div class="fw-semibold mt-2">Laravel</div>
+                        <div class="small text-secondary">Composer dependencies, environment configuration, public directory and Laravel production commands.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <i class="bi bi-boxes fs-3 text-vh"></i>
+                        <div class="fw-semibold mt-2">Node.js</div>
+                        <div class="small text-secondary">Node dependencies, build process, runtime configuration and application restart.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <i class="bi bi-filetype-php fs-3 text-vh"></i>
+                        <div class="fw-semibold mt-2">PHP</div>
+                        <div class="small text-secondary">PHP project files, document-root configuration and supported PHP runtime.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-info small mt-3 mb-0">
+                <strong>Safe deployment:</strong> Each project is linked to one of your own active hosting accounts. WHM master credentials are never sent to GitHub. Automatic deployment will be enabled only after a restricted SSH deployment key and the server-side runtime configuration are verified.
+            </div>
+        </div>
+    </div>
 </div>
+
 <div class="table-card p-4 mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="fw-bold mb-1">Your repositories</h5><p class="small text-secondary mb-0">Repositories registered in cPanel Git Version Control.</p></div></div>
-    @if(!$selectedHosting)<p class="small text-secondary">Choose a hosting account to view repositories.</p>
-    @elseif($repositoryError)<div class="alert alert-warning small mb-0">{{ $repositoryError }}</div>
-    @elseif(empty($repositories))<div class="text-center py-4"><i class="bi bi-git fs-1 text-secondary"></i><div class="fw-semibold mt-2">No repositories found</div><div class="small text-secondary">Connect one using the form above.</div></div>
-    @else
-    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Repository</th><th>Path</th><th class="text-end">Action</th></tr></thead><tbody>
-    @foreach($repositories as $repository)
-        @php
-            $repoName = is_array($repository) ? ($repository['name'] ?? $repository['repository_name'] ?? 'Git repository') : 'Git repository';
-            $repoPath = is_array($repository) ? ($repository['repository_root'] ?? $repository['path'] ?? '') : '';
-            $prefix = '/home/'.strtolower((string) $selectedHosting->username).'/repositories/';
-            $relative = is_string($repoPath) && str_starts_with($repoPath, $prefix) ? substr($repoPath, strlen($prefix)) : '';
-            $canDeploy = $relative !== '' && preg_match('/^[A-Za-z0-9._\/-]+$/', $relative) && !str_contains($relative, '..');
-        @endphp
-        <tr><td class="fw-semibold">{{ $repoName }}</td><td class="small"><code>{{ $repoPath ?: 'Path unavailable' }}</code></td><td class="text-end">
-        @if($canDeploy)<form method="POST" action="{{ route('dashboard.deployment.deploy') }}" onsubmit="return confirm('Start deployment for this repository?');">@csrf<input type="hidden" name="hosting_id" value="{{ $selectedHosting->id }}"><input type="hidden" name="repository_root" value="{{ $repoPath }}"><button class="btn btn-sm btn-vh" type="submit"><i class="bi bi-rocket-takeoff me-1"></i> Deploy</button></form>
-        @else<span class="small text-secondary">Unavailable</span>@endif
-        </td></tr>
-    @endforeach
-    </tbody></table></div>
-    @endif
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h5 class="fw-bold mb-1">Connected projects</h5><p class="small text-secondary mb-0">Repositories inspected and linked to your hosting accounts.</p></div>
+        <span class="badge text-bg-light">{{ $projects->count() }} projects</span>
+    </div>
+    @forelse($projects as $project)
+        <div class="border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="fw-bold"><i class="bi bi-github me-1"></i>{{ $project->repository_owner }}/{{ $project->repository_name }}</div>
+                    <div class="small text-secondary">{{ $project->hosting?->domain }} · {{ $project->hosting?->username }}</div>
+                </div>
+                <span class="badge text-bg-{{ $project->status === 'connected' ? 'success' : 'secondary' }}">{{ ucfirst($project->status) }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <span class="badge text-bg-light">{{ strtoupper($project->project_type) }}</span>
+                <span class="badge text-bg-light">Branch: {{ $project->branch }}</span>
+                <span class="badge text-bg-light">Path: {{ $project->deploy_path }}</span>
+                <span class="badge text-bg-light">{{ $project->ci_cd_enabled ? 'CI/CD requested' : 'Manual deployment' }}</span>
+                @if($project->run_migrations)<span class="badge text-bg-warning">Migrations allowed</span>@endif
+            </div>
+            <div class="small text-secondary mt-2">Repository inspection complete. Deployment execution and CI/CD activation will appear here once the SSH target and workflow have been configured.</div>
+        </div>
+    @empty
+        <div class="text-center py-5">
+            <i class="bi bi-cloud-arrow-up fs-1 text-secondary"></i>
+            <div class="fw-semibold mt-2">No projects connected yet</div>
+            <div class="small text-secondary">Connect a GitHub repository to begin setting up your first deployment.</div>
+        </div>
+    @endforelse
 </div>
-<div class="alert alert-info mt-4 small"><strong>Before deploying:</strong> Your repository must contain a valid <code>.cpanel.yml</code> file in its root. It defines which files are copied to your live website. cPanel requires a branch and a clean working tree. <a href="https://docs.cpanel.net/knowledge-base/web-services/guide-to-git-deployment/" target="_blank" rel="noopener">Read the cPanel deployment guide</a>.</div>
 @endsection
