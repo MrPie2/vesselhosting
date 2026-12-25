@@ -32,6 +32,7 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
         <div class="stat-card h-100">
+            <i class="bi bi-box-seam fs-3 text-vh d-block mb-2" aria-hidden="true"></i>
             <div class="small text-secondary">Hosting plan</div>
             <div class="h5 fw-bold mt-2 mb-1">{{ $hosting->plan?->name ?: $hosting->plan_name ?: 'Not available' }}</div>
             <div class="small text-secondary">{{ $hosting->plan?->bandwidth ?: $hosting->bandwidth ?: 'Bandwidth quota not listed' }}</div>
@@ -39,6 +40,7 @@
     </div>
     <div class="col-6 col-xl-3">
         <div class="stat-card h-100">
+            <i class="bi bi-calendar-check fs-3 text-vh d-block mb-2" aria-hidden="true"></i>
             <div class="small text-secondary">Registration date</div>
             <div class="h5 fw-bold mt-2 mb-1">{{ $hosting->created_at?->format('M d, Y') ?: 'Not available' }}</div>
             <div class="small text-secondary">Hosting account created</div>
@@ -46,6 +48,7 @@
     </div>
     <div class="col-6 col-xl-3">
         <div class="stat-card h-100">
+            <i class="bi bi-calendar-x fs-3 text-vh d-block mb-2" aria-hidden="true"></i>
             <div class="small text-secondary">Expiry date</div>
             <div class="h5 fw-bold mt-2 mb-1">{{ $hosting->expiry_date?->format('M d, Y') ?: 'Not set' }}</div>
             <div class="small text-secondary">Current hosting term</div>
@@ -53,6 +56,7 @@
     </div>
     <div class="col-6 col-xl-3">
         <div class="stat-card h-100">
+            <i class="bi bi-arrow-repeat fs-3 text-vh d-block mb-2" aria-hidden="true"></i>
             <div class="small text-secondary">Next renewal</div>
             <div class="h5 fw-bold mt-2 mb-1">{{ $hosting->expiry_date?->format('M d, Y') ?: 'Not scheduled' }}</div>
             <div class="small text-secondary">Renewal due date</div>
