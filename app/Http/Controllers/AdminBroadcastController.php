@@ -22,7 +22,7 @@ class AdminBroadcastController
             'title' => ['required', 'string', 'max:180'],
             'message' => ['required', 'string', 'min:2', 'max:5000'],
             'audience' => ['required', Rule::in(['all', 'selected'])],
-            'customer_ids' => ['required_if:audience,selected', 'array'],
+            'customer_ids' => ['required_if:audience,selected', 'array', 'min:1'],
             'customer_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('role', 'customer')],
             'delivery' => ['required', Rule::in(['in_app', 'email', 'both'])],
             'url' => ['nullable', 'string', 'max:500', 'regex:/^\/(?!\/)[^\s]*$/'],
