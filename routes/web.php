@@ -96,6 +96,9 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/customers',[AdminController::class,'customers'])->name('customers');
+    Route::get('/customers/{customer}',[AdminCustomerController::class,'show'])->whereNumber('customer')->name('customers.show');
+    Route::post('/hosting/{hosting}/renewal-invoice',[AdminInvoiceController::class,'hostingRenewal'])->name('hosting.renewal-invoice');
+    Route::post('/domains/{domain}/renewal-invoice',[AdminInvoiceController::class,'domainRenewal'])->name('domains.renewal-invoice');
     Route::get('/broadcasts',[AdminBroadcastController::class,'index'])->name('broadcasts');
     Route::post('/broadcasts',[AdminBroadcastController::class,'store'])->name('broadcasts.store');
     Route::get('/support',[AdminSupportController::class,'index'])->name('support');
