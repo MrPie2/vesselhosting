@@ -75,6 +75,10 @@ class HostingController
             'tickets',
             'accountSummary',
             'accountSummaryError',
+            'emailAccounts',
+            'emailAccountsError',
+            'databases',
+            'databasesError',
             'accessUnavailable'
         ));
     }
