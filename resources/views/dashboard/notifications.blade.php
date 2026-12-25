@@ -1,12 +1,15 @@
 @extends('layouts.dashboard')
 @section('content')
+@php($isAdmin = auth()->user()->role === 'admin')
+@php($readAllRoute = $isAdmin ? 'admin.notifications.read-all' : 'dashboard.notifications.read-all')
+@php($readRoute = $isAdmin ? 'admin.notifications.read' : 'dashboard.notifications.read')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">Notifications</h2>
         <p class="text-secondary mb-0">Updates about your Vesselhost account and announcements.</p>
     </div>
     @if(auth()->user()->unreadNotifications()->exists())
-        <form method="POST" action="{{ route('dashboard.notifications.read-all') }}">@csrf
+        <form method="POST" action="{{ route($readAllRoute) }}">@csrf
             <button class="btn btn-outline-dark btn-sm"><i class="bi bi-check2-all me-1"></i> Mark all as read</button>
         </form>
     @endif
@@ -15,7 +18,7 @@
 <div class="table-card p-3 p-lg-4">
     @forelse($notifications as $notification)
         @php($data = $notification->data)
-        <a href="{{ route('dashboard.notifications.read', $notification->id) }}" class="d-flex gap-3 text-decoration-none text-reset border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
+        <a href="{{ route($readRoute, $notification->id) }}" class="d-flex gap-3 text-decoration-none text-reset border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
             <span class="rounded-circle d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;background:#f5f0ff;color:#6f42c1"><i class="bi bi-bell"></i></span>
             <span class="flex-grow-1">
                 <span class="d-flex justify-content-between gap-2">
@@ -23,6 +26,9 @@
                     @unless($notification->read_at)<span class="badge text-bg-primary">New</span>@endunless
                 </span>
                 <span class="d-block text-secondary small mt-1">{{ $data['message'] ?? '' }}</span>
+                @if($isAdmin && ($data['type'] ?? '') === 'suspension_request')
+                    <span class="d-inline-flex align-items-center gap-1 text-primary fw-semibold small mt-2"><i class="bi bi-arrow-right-circle"></i> Take Action — Suspend this Account</span>
+                @endif
                 <span class="d-block text-secondary mt-2" style="font-size:.75rem">{{ $notification->created_at?->format('M d, Y · g:i A') }}</span>
             </span>
         </a>
