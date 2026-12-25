@@ -145,7 +145,7 @@
                     <label class="form-label small">Email username</label>
                     <div class="input-group mb-2">
                         <input class="form-control" name="email" maxlength="64" required pattern="[A-Za-z0-9._+-]+" placeholder="hello">
-                        <span class="input-group-text">@{{ $hosting->domain }}</span>
+                        <span class="input-group-text">{{ $hosting->domain }}</span>
                     </div>
                     <label class="form-label small">Password</label>
                     <input class="form-control mb-2" type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
