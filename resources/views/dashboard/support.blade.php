@@ -34,7 +34,7 @@
 
             <div class="mt-3">
                 <div class="small fw-semibold text-secondary mb-2">Conversation</div>
-                <div class="bg-light rounded-3 p-3 mb-2">
+                <div class="rounded-3 p-3 mb-2 border" style="background:#fff;color:#212529">
                     <div class="d-flex justify-content-between gap-2 mb-2">
                         <span class="small fw-semibold">You · Original request</span>
                         <span class="small text-secondary">{{ $ticket->created_at?->format('M d, Y · g:i A') }}</span>
@@ -42,7 +42,7 @@
                     <div style="white-space:pre-wrap">{{ $ticket->message }}</div>
                 </div>
                 @foreach($ticket->messages as $reply)
-                    <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'border border-primary-subtle' : 'bg-light' }}">
+                    <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'text-white' : 'border' }}" style="{{ $reply->sender_role === 'admin' ? 'background:#6f42c1;color:#fff' : 'background:#fff;color:#212529' }}">
                         <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                             <span class="small fw-semibold">{{ $reply->sender_role === 'admin' ? 'Vesselhost Support' : 'You' }}</span>
                             <span class="small text-secondary">{{ $reply->created_at?->format('M d, Y · g:i A') }}</span>
