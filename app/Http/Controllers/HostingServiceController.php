@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Hosting;
+use App\Services\WhmApiService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Throwable;
+
+class HostingServiceController
+{
+    public function storeEmail(Request $request, Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+        $data = $request->validate([
+            'email' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z0-9._+-]+$/'],
+            'password' => ['required', 'string', 'min:12', 'max:72'],
+            'quota' => ['required', 'integer', 'min:0', 'max:100000'],
+        ]);
+
+        $domain = strtolower(trim((string) ($hosting->domain ?: $hosting->domainRelation?->domain)));
+        abort_unless($domain !== '' && filter_var('mail@'.$domain, FILTER_VALIDATE_EMAIL), 422, 'A valid hosting domain is required.');
+
+        try {
+            app(WhmApiService::class)->uapi($hosting, 'Email', 'add_pop', [
+                'email' => $data['email'],
+                'domain' => $domain,
+                'password' => $data['password'],
+                'quota' => (int) $data['quota'],
+                'send_welcome_email' => 0,
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'The email account could not be created. Check the details or contact support.'])->withInput($request->except('password'));
+        }
+
+        return back()->with('status', 'Email account created successfully.');
+    }
+
+    public function destroyEmail(Request $request, Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+        $data = $request->validate([
+            'email_address' => ['required', 'email:rfc', 'max:254'],
+        ]);
+
+        try {
+            app(WhmApiService::class)->uapi($hosting, 'Email', 'delete_pop', [
+                'email' => strtolower($data['email_address']),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'The email account could not be deleted.']);
+        }
+
+        return back()->with('status', 'Email account deleted.');
+    }
+
+    public function storeDatabase(Request $request, Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+        $data = $request->validate([
+            'database' => ['required', 'string', 'min:1', 'max:40', 'regex:/^[a-zA-Z0-9_]+$/'],
+        ]);
+
+        try {
+            app(WhmApiService::class)->uapi($hosting, 'Mysql', 'create_database', [
+                'name' => $data['database'],
+                'prefix-size' => 16,
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'The database could not be created. Check the name or contact support.'])->withInput();
+        }
+
+        return back()->with('status', 'Database created successfully.');
+    }
+
+    public function destroyDatabase(Request $request, Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+        $data = $request->validate([
+            'database' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z0-9_]+$/'],
+        ]);
+
+        try {
+            $service = app(WhmApiService::class);
+            $listed = $service->uapi($hosting, 'Mysql', 'list_databases');
+            $databases = $this->uapiData($listed);
+            $ownedNames = collect($databases)->map(function ($database) {
+                if (is_string($database)) {
+                    return $database;
+                }
+                return (string) ($database['database'] ?? $database['name'] ?? $database['db'] ?? '');
+            })->filter()->all();
+
+            abort_unless(in_array($data['database'], $ownedNames, true), 404, 'Database not found on this hosting account.');
+
+            $service->uapi($hosting, 'Mysql', 'delete_database', [
+                'name' => $data['database'],
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'The database could not be deleted.']);
+        }
+
+        return back()->with('status', 'Database deleted.');
+    }
+
+    public function phpMyAdmin(Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+
+        try {
+            $service = app(WhmApiService::class);
+            $server = $service->serverFor($hosting);
+            $payload = $service->request($hosting, 'create_user_session', [
+                'user' => strtolower((string) $hosting->username),
+                'service' => 'cpaneld',
+                'app' => 'phpMyAdmin',
+            ]);
+
+            $url = (string) data_get($payload, 'data.url', '');
+            $parts = parse_url($url);
+            abort_unless(
+                is_array($parts)
+                && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+                && strtolower((string) ($parts['host'] ?? '')) === $server['hostname']
+                && isset($parts['path']),
+                502,
+                'The server returned an invalid phpMyAdmin session URL.'
+            );
+
+            return redirect()->away($url);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'phpMyAdmin could not be opened. Please contact support if the problem continues.']);
+        }
+    }
+
+    private function assertManageable(Hosting $hosting): void
+    {
+        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
+
+        $status = strtolower((string) $hosting->status);
+        $provisioning = strtolower((string) $hosting->provisioning_status);
+
+        abort_unless(
+            $status === 'active'
+            && !in_array($provisioning, ['failed', 'pending', 'processing', 'terminated'], true)
+            && filled($hosting->username)
+            && filled($hosting->server_hostname),
+            403,
+            'This hosting account is not currently available for server management.'
+        );
+    }
+
+    private function uapiData(array $payload): array
+    {
+        $candidates = [
+            data_get($payload, 'data.uapi.data'),
+            data_get($payload, 'data.uapi.result.data'),
+            data_get($payload, 'data.result.data'),
+            data_get($payload, 'result.data'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_array($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return [];
+    }
+}
