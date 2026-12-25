@@ -14,6 +14,14 @@
 <div>{{ ucfirst(str_replace('_',' ',$order->status)) }}</div>
 <div class="small text-secondary">Provisioning: {{ ucfirst(str_replace('_',' ',$order->provisioning_status ?: 'not started')) }}</div>
 @if($order->provisioning_error)<div class="small text-danger mt-1" style="max-width:320px;white-space:normal">{{ $order->provisioning_error }}</div>@endif
+@if($order->status === 'paid' && $order->provisioning_status === 'manual_action_required' && $order->items->contains(fn ($item) => $item->type === 'domain_renewal'))
+<form method="POST" action="{{ route('admin.orders.confirm-domain-renewal', $order) }}" class="mt-2 p-2 border rounded-3">
+@csrf
+<label class="form-label small mb-1">Confirm registrar renewal · new expiry date</label>
+<input class="form-control form-control-sm mb-2" type="date" name="expiry_date" min="{{ now()->addDay()->toDateString() }}" required>
+<button class="btn btn-sm btn-success" type="submit" onclick="return confirm('Confirm that the domain has been renewed successfully at the registrar and save this new expiry date?')">Confirm renewal</button>
+</form>
+@endif
 </td>
 <td>{{ $order->currency }} {{ number_format($order->total,2) }}</td>
 <td>{{ $order->created_at->format('M d, Y') }}</td>
