@@ -55,9 +55,33 @@ class AdminController
         return view('admin.domains', compact('domains'));
     }
 
-    public function hosting()
+    public function hosting(Request $request)
     {
-        $hosting = Hosting::with('user', 'domainRelation', 'plan')->latest()->paginate(25);
+        $page = 1;
+        $focusHostingId = $request->integer('focus_hosting');
+
+        if ($focusHostingId) {
+            $target = Hosting::find($focusHostingId);
+
+            if ($target) {
+                $accountsBeforeTarget = Hosting::where(function ($query) use ($target) {
+                    $query->where('created_at', '>', $target->created_at)
+                        ->orWhere(function ($tieQuery) use ($target) {
+                            $tieQuery->where('created_at', $target->created_at)
+                                ->where('id', '>', $target->id);
+                        });
+                })->count();
+
+                $page = (int) floor($accountsBeforeTarget / 25) + 1;
+            }
+        }
+
+        $hosting = Hosting::with('user', 'domainRelation', 'plan')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(25, ['*'], 'page', $page)
+            ->withQueryString();
+
         return view('admin.hosting', compact('hosting'));
     }
 
