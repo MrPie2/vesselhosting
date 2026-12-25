@@ -211,7 +211,7 @@ class AdminController
 
     public function orders()
     {
-        $orders = Order::with('user')->latest()->paginate(25);
+        $orders = Order::with(['user', 'items'])->latest()->paginate(25);
         return view('admin.orders', compact('orders'));
     }
 
