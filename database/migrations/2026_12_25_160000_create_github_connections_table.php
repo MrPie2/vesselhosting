@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('github_user_id')->nullable();
+            $table->unsignedBigInteger('installation_id')->nullable();
             $table->string('github_login');
             $table->text('access_token');
             $table->text('refresh_token')->nullable();
