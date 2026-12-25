@@ -39,10 +39,22 @@ class DeploymentController
     {
         $clientId = config('services.github_deployment.client_id');
         $redirect = config('services.github_deployment.redirect');
+        $appSlug = config('services.github_deployment.app_slug');
 
-        if (!$clientId || !$redirect || !config('services.github_deployment.client_secret')) {
+        if (!$clientId || !$redirect || !config('services.github_deployment.client_secret') || !$appSlug) {
             return redirect()->route('dashboard.deployment')
                 ->withErrors(['github' => 'GitHub App authorization is not configured. Please contact Vesselhost support.']);
+        }
+
+        if ($request->filled('installation_id') && $request->query('setup_action') === 'install') {
+            $request->session()->put('github_installation_id', (int) $request->query('installation_id'));
+        }
+
+        $installationId = $request->session()->get('github_installation_id')
+            ?: GithubConnection::where('user_id', Auth::id())->value('installation_id');
+
+        if (!$installationId) {
+            return redirect()->away('https://github.com/apps/' . rawurlencode($appSlug) . '/installations/new');
         }
 
         $state = bin2hex(random_bytes(32));
@@ -65,6 +77,8 @@ class DeploymentController
     {
         $expectedState = (string) $request->session()->pull('github_oauth_state');
         $codeVerifier = (string) $request->session()->pull('github_oauth_verifier');
+        $installationId = $request->session()->pull('github_installation_id')
+            ?: GithubConnection::where('user_id', Auth::id())->value('installation_id');
         if (!$expectedState || !$codeVerifier || !hash_equals($expectedState, (string) $request->query('state'))) {
             return redirect()->route('dashboard.deployment')
                 ->withErrors(['github' => 'GitHub authorization could not be verified. Please try connecting again.']);
@@ -103,6 +117,7 @@ class DeploymentController
                 ['user_id' => Auth::id()],
                 [
                     'github_user_id' => (string) ($profile['id'] ?? ''),
+                    'installation_id' => $installationId,
                     'github_login' => (string) $profile['login'],
                     'access_token' => $accessToken,
                     'refresh_token' => $tokenResponse->json('refresh_token'),
