@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DnsRecordController;
@@ -41,6 +42,16 @@ Route::middleware('guest')->group(function(){
 });
 Route::post('/logout',[AuthController::class,'logout'])->middleware('auth')->name('logout');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
+});
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+Route::get('/email/verified', [EmailVerificationController::class, 'success'])->name('verification.success');
+
+
 Route::get('/regiter-domain', function(){
     return view('domain-register');
 });
@@ -54,12 +65,12 @@ Route::post('/cart/domain', [CartController::class, 'addDomain'])->name('cart.do
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
 
 
-Route::middleware('auth')->prefix('checkout')->name('checkout.')->group(function(){
+Route::middleware(['auth','verified'])->prefix('checkout')->name('checkout.')->group(function(){
     Route::get('/',[CheckoutController::class,'show'])->name('show');
     Route::post('/',[CheckoutController::class,'placeOrder'])->name('place');
 });
 
-Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(function(){
+Route::middleware(['auth','verified'])->prefix('dashboard')->name('dashboard.')->group(function(){
     Route::get('/',[ClientController::class,'index'])->name('home');
 
     Route::get('/domains',[DomainController::class,'index'])->name('domains');
