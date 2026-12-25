@@ -2,7 +2,7 @@
 @section('content')
 <div class="mb-4">
     <h2 class="fw-bold mb-1">Support</h2>
-    <p class="text-secondary mb-0">View your support requests and track their progress.</p>
+    <p class="text-secondary mb-0">View your support requests, reply to our team and track their progress.</p>
 </div>
 
 @if(session('status'))
@@ -31,7 +31,39 @@
             <div class="small text-secondary mt-1">
                 {{ $ticket->hosting?->domain ?: 'Hosting account' }} · {{ ucfirst($ticket->type) }} · {{ $ticket->created_at?->format('M d, Y') }}
             </div>
-            <p class="mb-0 mt-3" style="white-space:pre-wrap">{{ $ticket->message }}</p>
+
+            <div class="mt-3">
+                <div class="small fw-semibold text-secondary mb-2">Conversation</div>
+                <div class="bg-light rounded-3 p-3 mb-2">
+                    <div class="d-flex justify-content-between gap-2 mb-2">
+                        <span class="small fw-semibold">You · Original request</span>
+                        <span class="small text-secondary">{{ $ticket->created_at?->format('M d, Y · g:i A') }}</span>
+                    </div>
+                    <div style="white-space:pre-wrap">{{ $ticket->message }}</div>
+                </div>
+                @foreach($ticket->messages as $reply)
+                    <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'border border-primary-subtle' : 'bg-light' }}">
+                        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                            <span class="small fw-semibold">{{ $reply->sender_role === 'admin' ? 'Vesselhost Support' : 'You' }}</span>
+                            <span class="small text-secondary">{{ $reply->created_at?->format('M d, Y · g:i A') }}</span>
+                        </div>
+                        <div style="white-space:pre-wrap">{{ $reply->message }}</div>
+                    </div>
+                @endforeach
+            </div>
+
+            @if($ticket->status !== 'closed')
+                <form method="POST" action="{{ route('dashboard.support.reply', $ticket) }}" class="mt-3">
+                    @csrf
+                    <label class="form-label small fw-semibold" for="reply-{{ $ticket->id }}">Your reply</label>
+                    <textarea id="reply-{{ $ticket->id }}" name="message" class="form-control mb-2" rows="3" minlength="2" maxlength="5000" placeholder="Write a reply..." required></textarea>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-vh btn-sm"><i class="bi bi-send me-1"></i> Send reply</button>
+                    </div>
+                </form>
+            @else
+                <div class="small text-secondary mt-3"><i class="bi bi-lock me-1"></i> This ticket is closed. Replies are disabled.</div>
+            @endif
         </div>
     @empty
         <div class="text-center text-secondary py-5">
@@ -85,9 +117,7 @@
                             <textarea class="form-control" id="supportMessage" name="message" rows="5" minlength="10" maxlength="5000" placeholder="Explain how we can help you..." required>{{ old('message') }}</textarea>
                             <div class="form-text">Please include any relevant details that will help our team resolve your request.</div>
                         </div>
-                        <button type="submit" class="btn btn-vh w-100">
-                            <i class="bi bi-send me-1"></i> Submit support request
-                        </button>
+                        <button type="submit" class="btn btn-vh w-100"><i class="bi bi-send me-1"></i> Submit support request</button>
                     </form>
                 @else
                     <div class="text-center py-4">
