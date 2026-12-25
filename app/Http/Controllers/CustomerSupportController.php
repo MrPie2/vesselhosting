@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Hosting;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,7 +12,7 @@ class CustomerSupportController
 {
     public function index()
     {
-        $tickets = SupportTicket::with('hosting')
+        $tickets = SupportTicket::with(['hosting', 'messages.sender'])
             ->where('user_id', (string) Auth::id())
             ->latest()
             ->paginate(20);
@@ -53,5 +54,27 @@ class CustomerSupportController
 
         return redirect()->route('dashboard.support')
             ->with('status', 'Your support request has been submitted successfully.');
+    }
+
+    public function reply(Request $request, SupportTicket $ticket)
+    {
+        abort_unless((string) $ticket->user_id === (string) Auth::id(), 404);
+        abort_if($ticket->status === 'closed', 422, 'This ticket is closed and can no longer receive replies.');
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'min:2', 'max:5000'],
+        ]);
+
+        SupportTicketMessage::create([
+            'support_ticket_id' => $ticket->id,
+            'sender_id' => Auth::id(),
+            'sender_role' => 'customer',
+            'message' => $data['message'],
+        ]);
+
+        $ticket->update(['status' => 'open']);
+
+        return redirect()->route('dashboard.support')
+            ->with('status', 'Your reply has been sent to Vesselhost support.');
     }
 }
