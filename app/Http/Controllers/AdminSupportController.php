@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
+use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -41,6 +42,13 @@ class AdminSupportController
         ]);
 
         $ticket->update(['status' => 'in_progress']);
+        $ticket->user?->notify(new VesselhostNotification(
+            'New reply from Vesselhost Support',
+            'Our support team has replied to your ticket: ' . $ticket->subject,
+            '/dashboard/support',
+            'support_reply',
+            'in_app'
+        ));
 
         return back()->with('status', 'Your reply has been sent to the customer.');
     }
@@ -51,7 +59,18 @@ class AdminSupportController
             'status' => ['required', 'in:open,in_progress,resolved,closed'],
         ]);
 
+        $previousStatus = $ticket->status;
         $ticket->update(['status' => $data['status']]);
+
+        if ($previousStatus !== $data['status'] && in_array($data['status'], ['resolved', 'closed'], true)) {
+            $ticket->user?->notify(new VesselhostNotification(
+                'Support ticket status updated',
+                'Your ticket "' . $ticket->subject . '" is now ' . str_replace('_', ' ', $data['status']) . '.',
+                '/dashboard/support',
+                'support_status',
+                'in_app'
+            ));
+        }
 
         return back()->with('status', 'Support ticket status updated.');
     }
