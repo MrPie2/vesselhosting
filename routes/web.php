@@ -7,6 +7,7 @@ use App\Http\Controllers\DomainController;
 use App\Http\Controllers\DomainSearchController;
 use App\Http\Controllers\HostingController;
 use App\Http\Controllers\HostingTicketController;
+use App\Http\Controllers\HostingServiceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\AdminController;
@@ -65,6 +66,11 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::get('/hosting',[HostingController::class,'index'])->name('hosting');
     Route::get('/hosting/{hosting}',[HostingController::class,'show'])->whereNumber('hosting')->name('hosting.show');
     Route::post('/hosting/{hosting}/tickets',[HostingTicketController::class,'store'])->whereNumber('hosting')->name('hosting.tickets.store');
+    Route::post('/hosting/{hosting}/emails',[HostingServiceController::class,'storeEmail'])->whereNumber('hosting')->name('hosting.emails.store');
+    Route::delete('/hosting/{hosting}/emails',[HostingServiceController::class,'destroyEmail'])->whereNumber('hosting')->name('hosting.emails.destroy');
+    Route::post('/hosting/{hosting}/databases',[HostingServiceController::class,'storeDatabase'])->whereNumber('hosting')->name('hosting.databases.store');
+    Route::delete('/hosting/{hosting}/databases',[HostingServiceController::class,'destroyDatabase'])->whereNumber('hosting')->name('hosting.databases.destroy');
+    Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
     Route::get('/orders',[OrderController::class,'index'])->name('orders');
     Route::get('/orders/{order}',[OrderController::class,'show'])->name('orders.show');
