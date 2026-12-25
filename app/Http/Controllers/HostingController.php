@@ -17,6 +17,51 @@ class HostingController
         return view('dashboard.hosting.index', compact('hostings', 'loginUrl'));
     }
 
+    public function loginToCpanel(Hosting $hosting)
+    {
+        // Never allow a customer to create a cPanel session for another customer's account.
+        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
+
+        $status = strtolower((string) $hosting->status);
+        $provisioningStatus = strtolower((string) $hosting->provisioning_status);
+
+        abort_unless(
+            $status === 'active'
+            && !in_array($provisioningStatus, ['failed', 'pending', 'processing', 'terminated'], true)
+            && filled($hosting->username)
+            && filled($hosting->server_hostname),
+            403,
+            'This hosting account is not currently available for cPanel access.'
+        );
+
+        try {
+            $whm = app(WhmApiService::class);
+            $server = $whm->serverFor($hosting);
+            $payload = $whm->request($hosting, 'create_user_session', [
+                'user' => strtolower((string) $hosting->username),
+                'service' => 'cpaneld',
+            ]);
+
+            $url = (string) data_get($payload, 'data.url', '');
+            $parts = parse_url($url);
+
+            abort_unless(
+                is_array($parts)
+                && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+                && strtolower((string) ($parts['host'] ?? '')) === $server['hostname']
+                && isset($parts['path']),
+                502,
+                'The server returned an invalid cPanel login session URL.'
+            );
+
+            return redirect()->away($url);
+        } catch (Throwable $exception) {
+            report($exception);
+            return redirect()->route('dashboard.hosting')
+                ->withErrors(['cpanel_login' => 'Unable to open this cPanel account. Please try again or contact support.']);
+        }
+    }
+
     public function show(Hosting $hosting)
     {
         // user_id is stored as a string in the hostings table.
