@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Hosting extends Model
 {
@@ -49,6 +50,11 @@ class Hosting extends Model
     public function domainRelation(): BelongsTo
     {
         return $this->domain();
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
     }
 
     public function user(): BelongsTo
