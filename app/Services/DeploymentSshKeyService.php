@@ -73,6 +73,12 @@ class DeploymentSshKeyService
             throw new RuntimeException((string) $reason);
         }
 
+        // Keep the private half only in Vesselhost's encrypted database field.
+        // The authorized public key remains in the cPanel account.
+        $this->whm->uapi($hosting, 'SSH', 'delkey', [
+            'name' => $keyName,
+        ]);
+
         $project->forceFill([
             'ssh_key_name' => $keyName,
             'ssh_private_key' => $privateKey,
