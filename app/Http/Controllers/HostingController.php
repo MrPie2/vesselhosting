@@ -29,7 +29,12 @@ class HostingController
         $emailAccounts = [];
         $databases = [];
 
-        if ($hosting->username && !in_array(strtolower((string) $hosting->status), ['suspended', 'terminated'], true)) {
+        $hostingStatus = strtolower((string) $hosting->status);
+        $provisioningStatus = strtolower((string) $hosting->provisioning_status);
+        $managementUnavailable = $hostingStatus !== 'active'
+            || in_array($provisioningStatus, ['failed', 'pending', 'processing', 'terminated'], true);
+
+        if ($hosting->username && !$managementUnavailable) {
             try {
                 $payload = app(WhmApiService::class)->request($hosting, 'accountsummary', [
                     'user' => strtolower((string) $hosting->username),
@@ -42,12 +47,9 @@ class HostingController
             }
         }
 
-        $accessUnavailable = in_array(strtolower((string) $hosting->status), ['suspended', 'terminated'], true)
-            || strtolower((string) $hosting->provisioning_status) === 'terminated';
+        $accessUnavailable = $managementUnavailable;
 
-        if (!$accessUnavailable && strtolower((string) $hosting->status) === 'active'
-            && !in_array(strtolower((string) $hosting->provisioning_status), ['failed', 'pending', 'processing'], true)
-            && $hosting->username && $hosting->server_hostname) {
+        if (!$accessUnavailable && $hosting->username && $hosting->server_hostname) {
             $whm = app(WhmApiService::class);
 
             try {
