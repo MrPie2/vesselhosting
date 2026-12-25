@@ -46,7 +46,9 @@ class DeploymentController
         }
 
         $state = bin2hex(random_bytes(32));
-        $request->session()->put('github_oauth_state', $state);
+        $verifier = rtrim(strtr(base64_encode(random_bytes(64)), '+/', '-_'), '=');
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $request->session()->put(['github_oauth_state' => $state, 'github_oauth_verifier' => $verifier]);
 
         return redirect()->away('https://github.com/login/oauth/authorize?' . http_build_query([
             'client_id' => $clientId,
@@ -54,13 +56,16 @@ class DeploymentController
             'state' => $state,
             'allow_signup' => 'false',
             'scope' => 'offline_access',
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
         ]));
     }
 
     public function githubCallback(Request $request)
     {
         $expectedState = (string) $request->session()->pull('github_oauth_state');
-        if (!$expectedState || !hash_equals($expectedState, (string) $request->query('state'))) {
+        $codeVerifier = (string) $request->session()->pull('github_oauth_verifier');
+        if (!$expectedState || !$codeVerifier || !hash_equals($expectedState, (string) $request->query('state'))) {
             return redirect()->route('dashboard.deployment')
                 ->withErrors(['github' => 'GitHub authorization could not be verified. Please try connecting again.']);
         }
@@ -82,6 +87,7 @@ class DeploymentController
                 'client_secret' => config('services.github_deployment.client_secret'),
                 'code' => $code,
                 'redirect_uri' => config('services.github_deployment.redirect'),
+                'code_verifier' => $codeVerifier,
             ]);
 
             if (!$tokenResponse->successful() || !$tokenResponse->json('access_token')) {
