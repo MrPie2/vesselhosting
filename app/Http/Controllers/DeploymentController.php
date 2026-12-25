@@ -41,7 +41,7 @@ class DeploymentController
             'run_migrations' => ['nullable', 'boolean'],
         ]);
 
-        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
+        if (preg_match('/(^|\\/)\\.\\.?($|\\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\\\')) {\n            throw ValidationException::withMessages(['deploy_path' => 'Choose a relative directory without dot segments or backslashes.']);\n        }\n\n        if ($request->boolean('ci_cd_enabled') && blank($data['github_token'] ?? null)) {\n            throw ValidationException::withMessages(['github_token' => 'CI/CD setup requires a GitHub fine-grained token with Contents and Workflows write access for this repository.']);\n        }\n\n        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
         abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
         abort_unless(
             strtolower((string) $hosting->status) === 'active'
