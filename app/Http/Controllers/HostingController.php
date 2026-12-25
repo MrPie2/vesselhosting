@@ -111,6 +111,13 @@ class HostingController
             ? min(100, round(($bandwidthUsedBytes / $bandwidthLimitBytes) * 100, 1))
             : 0;
 
+        $diskUsedFormatted = $this->formatStorageBytes($diskUsedBytes);
+        $diskRemainingFormatted = $this->formatStorageBytes($diskRemainingBytes);
+        $diskLimitFormatted = $this->formatStorageBytes($diskLimitBytes);
+        $bandwidthUsedFormatted = $this->formatStorageBytes($bandwidthUsedBytes);
+        $bandwidthRemainingFormatted = $this->formatStorageBytes($bandwidthRemainingBytes);
+        $bandwidthLimitFormatted = $this->formatStorageBytes($bandwidthLimitBytes);
+
         $accessUnavailable = $managementUnavailable;
 
         if (!$accessUnavailable && $hosting->username && $hosting->server_hostname) {
