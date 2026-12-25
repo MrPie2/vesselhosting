@@ -65,12 +65,12 @@ Route::post('/cart/domain', [CartController::class, 'addDomain'])->name('cart.do
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
 
 
-Route::middleware(['auth','verified'])->prefix('checkout')->name('checkout.')->group(function(){
+Route::middleware(['auth','verified.customer'])->prefix('checkout')->name('checkout.')->group(function(){
     Route::get('/',[CheckoutController::class,'show'])->name('show');
     Route::post('/',[CheckoutController::class,'placeOrder'])->name('place');
 });
 
-Route::middleware(['auth','verified'])->prefix('dashboard')->name('dashboard.')->group(function(){
+Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dashboard.')->group(function(){
     Route::get('/',[ClientController::class,'index'])->name('home');
 
     Route::get('/domains',[DomainController::class,'index'])->name('domains');
