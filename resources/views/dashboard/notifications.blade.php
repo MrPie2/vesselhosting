@@ -18,7 +18,13 @@
 <div class="table-card p-3 p-lg-4">
     @forelse($notifications as $notification)
         @php($data = $notification->data)
-        @php($isSuspensionRequest = $isAdmin && ($data['type'] ?? '') === 'suspension_request')
+        @php($notificationTitle = strtolower((string) ($data['title'] ?? '')))
+        @php($notificationUrl = (string) ($data['url'] ?? ''))
+        @php($isSuspensionRequest = $isAdmin && (
+            ($data['type'] ?? '') === 'suspension_request'
+            || str_contains($notificationTitle, 'suspension')
+            || str_contains($notificationUrl, 'focus_hosting=')
+        ))
         <div class="d-flex gap-3 border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
             <span class="rounded-circle d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;background:#f5f0ff;color:#6f42c1"><i class="bi bi-bell"></i></span>
             <div class="flex-grow-1 min-width-0">
@@ -32,10 +38,10 @@
                 </a>
 
                 @if($isSuspensionRequest)
-                    @php($actionUrl = $data['url'] ?? '/admin/hosting')
+                    @php($actionUrl = $notificationUrl !== '' ? $notificationUrl : '/admin/hosting')
                     <div class="mt-3">
-                        <a href="{{ url($actionUrl) }}" class="btn btn-primary btn-sm px-3" style="background:#393185;border-color:#393185;">
-                            <i class="bi bi-arrow-right-circle me-1"></i> Take Action — Suspend this Account
+                        <a href="{{ url($actionUrl) }}" class="btn btn-primary btn-sm px-3" style="background:#393185;border-color:#393185;display:inline-flex;align-items:center;gap:.35rem;white-space:normal;">
+                            <i class="bi bi-arrow-right-circle"></i> Take Action — Suspend this Account
                         </a>
                     </div>
                 @endif
