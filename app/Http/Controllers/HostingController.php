@@ -48,6 +48,69 @@ class HostingController
             }
         }
 
+        $diskUsedBytes = $this->parseStorageBytes(data_get($accountSummary, 'diskused'));
+        $diskLimitRaw = data_get($accountSummary, 'disklimit');
+        $diskLimitBytes = $this->parseStorageBytes($diskLimitRaw);
+        $diskUnlimited = strtolower(trim((string) $diskLimitRaw)) === 'unlimited';
+        $diskAvailable = $diskUsedBytes !== null && ($diskLimitBytes !== null || $diskUnlimited);
+
+        $bandwidthUsedBytes = null;
+        $bandwidthLimitRaw = data_get($accountSummary, 'bwlimit', data_get($accountSummary, 'bandwidthlimit'));
+        $bandwidthLimitBytes = $this->parseStorageBytes($bandwidthLimitRaw);
+        if ($bandwidthLimitRaw === null || $bandwidthLimitRaw === '') {
+            $bandwidthLimitRaw = $hosting->plan?->bandwidth;
+            $bandwidthLimitBytes = $this->parseStorageBytes($bandwidthLimitRaw);
+        }
+        $bandwidthUnlimited = strtolower(trim((string) $bandwidthLimitRaw)) === 'unlimited'
+            || (is_numeric($bandwidthLimitRaw) && (float) $bandwidthLimitRaw === 0.0);
+
+        $bandwidthUsageError = null;
+        if ($hosting->username && !$managementUnavailable) {
+            try {
+                $bandwidthPayload = app(WhmApiService::class)->uapi($hosting, 'Stats', 'get_bandwidth');
+                $bandwidthRows = data_get(
+                    $bandwidthPayload,
+                    'data.uapi.result.data',
+                    data_get($bandwidthPayload, 'data.uapi.data', [])
+                );
+                if (!is_array($bandwidthRows)) {
+                    $bandwidthRows = [];
+                }
+
+                $monthStart = now()->startOfMonth()->timestamp;
+                $bandwidthUsedBytes = 0;
+                foreach ($bandwidthRows as $bandwidthRow) {
+                    if (!is_array($bandwidthRow)) {
+                        continue;
+                    }
+
+                    $recordMonth = (int) ($bandwidthRow['month_start'] ?? 0);
+                    if ($recordMonth > 0 && $recordMonth < $monthStart) {
+                        continue;
+                    }
+
+                    $bandwidthUsedBytes += max(0, (int) ($bandwidthRow['bytes'] ?? 0));
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $bandwidthUsageError = 'Monthly bandwidth usage is temporarily unavailable.';
+            }
+        }
+
+        $diskRemainingBytes = $diskLimitBytes !== null && $diskUsedBytes !== null
+            ? max(0, $diskLimitBytes - $diskUsedBytes)
+            : null;
+        $bandwidthRemainingBytes = $bandwidthLimitBytes !== null && $bandwidthUsedBytes !== null
+            ? max(0, $bandwidthLimitBytes - $bandwidthUsedBytes)
+            : null;
+
+        $diskUsedPercent = $diskLimitBytes > 0 && $diskUsedBytes !== null
+            ? min(100, round(($diskUsedBytes / $diskLimitBytes) * 100, 1))
+            : 0;
+        $bandwidthUsedPercent = $bandwidthLimitBytes > 0 && $bandwidthUsedBytes !== null
+            ? min(100, round(($bandwidthUsedBytes / $bandwidthLimitBytes) * 100, 1))
+            : 0;
+
         $accessUnavailable = $managementUnavailable;
 
         if (!$accessUnavailable && $hosting->username && $hosting->server_hostname) {
@@ -96,4 +159,45 @@ class HostingController
             'accessUnavailable'
         ));
     }
+    private function parseStorageBytes(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $value = trim((string) $value);
+        if (strtolower($value) === 'unlimited' || !preg_match('/^([\d,.]+)\s*([kmgtpe]?)(?:i?b)?$/i', $value, $matches)) {
+            return null;
+        }
+
+        $number = (float) str_replace(',', '', $matches[1]);
+        $unit = strtoupper($matches[2] ?? '');
+        $power = match ($unit) {
+            'K' => 1,
+            'M' => 2,
+            'G' => 3,
+            'T' => 4,
+            'P' => 5,
+            'E' => 6,
+            default => 0,
+        };
+
+        return $number * (1024 ** $power);
+    }
+
+    private function formatStorageBytes(?float $bytes): string
+    {
+        if ($bytes === null) {
+            return 'Not reported';
+        }
+
+        if ($bytes <= 0) {
+            return '0 B';
+        }
+
+        $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+        $unitIndex = min((int) floor(log($bytes, 1024)), count($units) - 1);
+        return number_format($bytes / (1024 ** $unitIndex), 2) . ' ' . $units[$unitIndex];
+    }
+
 }
