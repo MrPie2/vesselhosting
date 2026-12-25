@@ -89,6 +89,38 @@ class AdminInvoiceController
         return redirect()->route('admin.orders')->with('status', 'Domain renewal invoice ' . $order->number . ' created.');
     }
 
+    public function confirmDomainRenewal(Request $request, Order $order)
+    {
+        abort_unless($order->status === 'paid', 422, 'Only paid invoices can be completed.');
+        $item = $order->items()->where('type', 'domain_renewal')->firstOrFail();
+        $meta = $item->meta ?? [];
+        $domain = Domain::whereKey($meta['domain_id'] ?? null)
+            ->where('user_id', $order->user_id)
+            ->firstOrFail();
+
+        $data = $request->validate([
+            'expiry_date' => ['required', 'date', 'after:today'],
+        ]);
+
+        DB::transaction(function () use ($order, $domain, $data) {
+            $domain->update(['expiry_date' => $data['expiry_date']]);
+            $order->update([
+                'provisioning_status' => 'completed',
+                'provisioning_error' => null,
+            ]);
+        });
+
+        $domain->user?->notify(new VesselhostNotification(
+            'Domain renewal completed',
+            'The renewal for ' . $domain->domain . ' has been completed. Your updated expiry date is ' . $data['expiry_date'] . '.',
+            '/dashboard/domains',
+            'domain_renewed',
+            'in_app'
+        ));
+
+        return back()->with('status', 'Domain renewal marked complete and expiry date updated.');
+    }
+
     private function createRenewalOrder(
         $customer,
         string $currency,
