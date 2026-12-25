@@ -29,7 +29,15 @@
         </table>
 
         @if($adminCopy)
-            <p style="line-height:1.6;">Please open the Vesselhost admin dashboard to review the request and take the appropriate action.</p>
+            <p style="line-height:1.6;">Please review this request and take the appropriate action from the hosting account controls.</p>
+            @if($ticket->hosting)
+                @php($actionUrl = url('/admin/hosting?focus_hosting=' . $ticket->hosting->id . '#suspend-button-' . $ticket->hosting->id))
+                <p style="margin:24px 0;">
+                    <a href="{{ $actionUrl }}" style="display:inline-block;padding:12px 20px;background:#393185;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:bold;">
+                        Take Action — Suspend this Account
+                    </a>
+                </p>
+            @endif
         @else
             <p style="line-height:1.6;">No action has been taken on your hosting account yet. Our team will review your request.</p>
         @endif
