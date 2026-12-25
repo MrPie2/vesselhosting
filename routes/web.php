@@ -82,7 +82,7 @@ Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dash
     Route::delete('/domains/{domain}/dns/{record}',[DnsRecordController::class,'destroy'])->name('dns.destroy');
 
     Route::get('/deployment',[DeploymentController::class,'index'])->name('deployment');
-    Route::post('/deployment/connect',[DeploymentController::class,'connect'])->name('deployment.connect');
+    Route::post('/deployment/connect',[DeploymentController::class,'connect'])->name('deployment.connect');\n    Route::post('/deployment/{project}/prepare-ssh',[DeploymentController::class,'prepareSsh'])->whereNumber('project')->name('deployment.prepare-ssh');
 
     Route::get('/hosting',[HostingController::class,'index'])->name('hosting');
     Route::get('/hosting/{hosting}/cpanel-login',[HostingController::class,'loginToCpanel'])->whereNumber('hosting')->name('hosting.cpanel-login');
