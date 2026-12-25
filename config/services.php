@@ -41,6 +41,10 @@ return [
     ],
 
     'whm' => [
+        // JSON object keyed by the exact hostname stored in hostings.server_hostname.
+        // Each value contains that server's WHM username and API token.
+        'servers' => json_decode((string) env('WHM_SERVERS', '{}'), true) ?: [],
+        // Legacy single-server fallback is only used when hostnames match exactly.
         'hostname' => env('WHM_HOSTNAME'),
         'username' => env('WHM_USERNAME'),
         'token' => env('WHM_API_TOKEN'),
