@@ -42,7 +42,7 @@
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">GitHub fine-grained token <span class="text-secondary fw-normal">(private repositories)</span></label>
                         <input class="form-control" type="password" name="github_token" autocomplete="new-password" placeholder="github_pat_…">
-                        <div class="form-text">Use a fine-grained token restricted to this repository with Contents: Read access. Vesselhost encrypts the token at rest. Never enter your GitHub password.</div>
+                        <div class="form-text">Use a fine-grained token restricted to this repository with Contents: Read access. If CI/CD is enabled, grant Contents and Workflows: Read and write. Vesselhost encrypts the token at rest. Never enter your GitHub password.</div>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">
