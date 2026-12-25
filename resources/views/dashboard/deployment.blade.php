@@ -23,7 +23,7 @@
             <i class="bi bi-question-circle-fill fs-4"></i>
             <div class="flex-grow-1">
                 <h5 class="fw-bold mb-1">Repository not found</h5>
-                <p class="small mb-3">Vesselhost couldn't find or access that repository. If the repository really doesn't exist, we can create a new private repository under the Vesselhost GitHub account and invite you as a collaborator. Nothing will be created unless you confirm below.</p>
+                <p class="small mb-3">Vesselhost could not find or access this repository. If it does not exist, you can create a private repository directly inside your connected GitHub account. You remain its owner. Nothing is created until you confirm.</p>
                 <form method="POST" action="{{ route('dashboard.deployment.create-repository') }}" class="bg-white border rounded-3 p-3">
                     @csrf
                     <input type="hidden" name="hosting_id" value="{{ $repoPrompt['hosting_id'] }}">
