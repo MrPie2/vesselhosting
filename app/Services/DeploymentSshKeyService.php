@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\DeploymentProject;
 use RuntimeException;
-use Throwable;
 
 class DeploymentSshKeyService
 {
@@ -33,7 +32,7 @@ class DeploymentSshKeyService
 
         // cPanel UAPI creates the key within the customer account. No WHM
         // master credential or key material is sent to GitHub.
-        $generated = $this->whm->uapi($hosting, 'SSH', 'genkey', [
+        $this->whm->uapi($hosting, 'SSH', 'genkey', [
             'name' => $keyName,
             'type' => 'rsa',
             'bits' => 4096,
