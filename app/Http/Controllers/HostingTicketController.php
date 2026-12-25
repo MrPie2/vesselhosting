@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\HostingSuspensionRequested;
 use App\Models\Hosting;
 use App\Models\SupportTicket;
 use App\Models\User;
-use App\Mail\HostingSuspensionRequested;
 use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,7 +61,7 @@ class HostingTicketController
                 if (filled($admin->email)) {
                     try {
                         Mail::to($admin->email)->send(new HostingSuspensionRequested($ticket, true));
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         Log::warning('Hosting suspension admin email failed.', [
                             'ticket_id' => $ticket->id,
                             'admin_id' => $admin->id,
@@ -75,7 +75,7 @@ class HostingTicketController
             if (filled($ticket->user?->email)) {
                 try {
                     Mail::to($ticket->user->email)->send(new HostingSuspensionRequested($ticket));
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     Log::warning('Hosting suspension customer confirmation email failed.', [
                         'ticket_id' => $ticket->id,
                         'user_id' => $ticket->user_id,
