@@ -18,6 +18,9 @@ class AuthController
             return back()->withErrors(['email'=>'The credentials do not match our records.'])->onlyInput('email');
         }
         $request->session()->regenerate();
+        if (Auth::user()->role !== 'admin' && !Auth::user()->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
         if(Auth::user()->role === 'admin'){
                     return redirect()->intended(route('admin.home'));
 
@@ -34,9 +37,10 @@ class AuthController
             'password'=>'required|string|min:8|confirmed',
         ]);
         $user = User::create($data);
+        event(new Registered($user));
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard.home');
+        return redirect()->route('verification.notice');
     }
 
     public function logout(Request $request) {
