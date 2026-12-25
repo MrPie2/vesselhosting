@@ -20,7 +20,7 @@ class CustomerNotificationController
         $url = $item->data['url'] ?? null;
         return $url && str_starts_with($url, '/') && !str_starts_with($url, '//')
             ? redirect($url)
-            : redirect()->route('dashboard.notifications');
+            : redirect()->route(request()->user()->role === 'admin' ? 'admin.notifications' : 'dashboard.notifications');
     }
 
     public function readAll(Request $request)
