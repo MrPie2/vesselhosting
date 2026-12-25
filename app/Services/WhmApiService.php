@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Hosting;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class WhmApiService
+{
+    /**
+     * Resolve WHM credentials by the hostname saved on the hosting account.
+     * WHM_SERVERS is a JSON object keyed by hostname in config/services.php.
+     */
+    public function serverFor(Hosting $hosting): array
+    {
+        $assignedHostname = $this->normalizeHostname((string) $hosting->server_hostname);
+        if ($assignedHostname === '') {
+            throw new RuntimeException('This hosting account has no assigned server hostname.');
+        }
+
+        $servers = (array) config('services.whm.servers', []);
+        foreach ($servers as $hostname => $credentials) {
+            if ($this->normalizeHostname((string) $hostname) === $assignedHostname) {
+                $credentials = (array) $credentials;
+                $username = trim((string) ($credentials['username'] ?? ''));
+                $token = trim((string) ($credentials['token'] ?? ''));
+                if ($username === '' || $token === '') {
+                    throw new RuntimeException('WHM credentials are incomplete for the assigned hosting server.');
+                }
+
+                return [
+                    'hostname' => $assignedHostname,
+                    'username' => $username,
+                    'token' => $token,
+                ];
+            }
+        }
+
+        // Backwards compatibility: the legacy single-server variables may only
+        // be used when their hostname exactly matches the account's assigned host.
+        $legacyHostname = $this->normalizeHostname((string) config('services.whm.hostname'));
+        if ($legacyHostname !== '' && hash_equals($legacyHostname, $assignedHostname)) {
+            $username = trim((string) config('services.whm.username'));
+            $token = trim((string) config('services.whm.token'));
+            if ($username !== '' && $token !== '') {
+                return [
+                    'hostname' => $assignedHostname,
+                    'username' => $username,
+                    'token' => $token,
+                ];
+            }
+        }
+
+        throw new RuntimeException('No WHM credentials are configured in .env for the hosting account assigned to ' . $assignedHostname . '.');
+    }
+
+    public function request(Hosting $hosting, string $function, array $parameters = []): array
+    {
+        $server = $this->serverFor($hosting);
+        $response = Http::withHeaders([
+            'Authorization' => 'whm ' . $server['username'] . ':' . $server['token'],
+            'Accept' => 'application/json',
+        ])->timeout(30)->get(
+            'https://' . $server['hostname'] . ':2087/json-api/' . $function,
+            ['api.version' => 1] + $parameters
+        );
+
+        $payload = $response->json();
+        if ($response->failed() || !is_array($payload)) {
+            throw new RuntimeException('WHM ' . $function . ' request failed: ' . ($response->body() ?: 'Invalid response.'));
+        }
+
+        if ((int) data_get($payload, 'metadata.result', 1) !== 1) {
+            throw new RuntimeException((string) data_get($payload, 'metadata.reason', 'WHM rejected the request.'));
+        }
+
+        return $payload;
+    }
+
+    public function uapi(Hosting $hosting, string $module, string $function, array $parameters = []): array
+    {
+        $server = $this->serverFor($hosting);
+        $response = Http::withHeaders([
+            'Authorization' => 'whm ' . $server['username'] . ':' . $server['token'],
+            'Accept' => 'application/json',
+        ])->timeout(30)->get(
+            'https://' . $server['hostname'] . ':2087/json-api/uapi_cpanel',
+            [
+                'api.version' => 1,
+                'cpanel.user' => strtolower((string) $hosting->username),
+                'cpanel.module' => $module,
+                'cpanel.function' => $function,
+            ] + $parameters
+        );
+
+        $payload = $response->json();
+        if ($response->failed() || !is_array($payload)) {
+            throw new RuntimeException('cPanel ' . $module . '::' . $function . ' request failed: ' . ($response->body() ?: 'Invalid response.'));
+        }
+
+        if ((int) data_get($payload, 'metadata.result', 1) !== 1) {
+            throw new RuntimeException((string) data_get($payload, 'metadata.reason', 'WHM rejected the cPanel API request.'));
+        }
+
+        $uapiResult = data_get($payload, 'data.uapi');
+        if (is_array($uapiResult) && (int) data_get($uapiResult, 'status', 1) !== 1) {
+            throw new RuntimeException((string) data_get($uapiResult, 'errors.0', 'cPanel rejected the requested operation.'));
+        }
+
+        return $payload;
+    }
+
+    private function normalizeHostname(string $hostname): string
+    {
+        $hostname = strtolower(trim($hostname));
+        $hostname = preg_replace('#^https?://#i', '', $hostname);
+        return rtrim((string) preg_replace('/:\d+$/', '', $hostname), '.');
+    }
+}
