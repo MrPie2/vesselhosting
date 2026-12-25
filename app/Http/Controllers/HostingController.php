@@ -28,6 +28,7 @@ class HostingController
         $accountSummaryError = null;
         $emailAccounts = [];
         $databases = [];
+        $databaseUsers = [];
 
         $hostingStatus = strtolower((string) $hosting->status);
         $provisioningStatus = strtolower((string) $hosting->provisioning_status);
@@ -67,10 +68,19 @@ class HostingController
                 report($exception);
                 $databasesError = 'Database information is temporarily unavailable.';
             }
+
+            try {
+                $databaseUsersPayload = $whm->uapi($hosting, 'Mysql', 'list_users');
+                $databaseUsers = $this->uapiData($databaseUsersPayload);
+            } catch (Throwable $exception) {
+                report($exception);
+                $databaseUsersError = 'Database user information is temporarily unavailable.';
+            }
         }
 
         $emailAccountsError = $emailAccountsError ?? null;
         $databasesError = $databasesError ?? null;
+        $databaseUsersError = $databaseUsersError ?? null;
 
         return view('dashboard.hosting.show', compact(
             'hosting',
@@ -81,6 +91,8 @@ class HostingController
             'emailAccountsError',
             'databases',
             'databasesError',
+            'databaseUsers',
+            'databaseUsersError',
             'accessUnavailable'
         ));
     }
