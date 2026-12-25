@@ -104,8 +104,20 @@ class WhmApiService
         }
 
         $uapiResult = data_get($payload, 'data.uapi');
-        if (is_array($uapiResult) && (int) data_get($uapiResult, 'status', 1) !== 1) {
-            throw new RuntimeException((string) data_get($uapiResult, 'errors.0', 'cPanel rejected the requested operation.'));
+        $uapiStatus = data_get(
+            $uapiResult,
+            'status',
+            data_get($uapiResult, 'result.status', data_get($payload, 'result.status', 1))
+        );
+
+        if ((int) $uapiStatus !== 1) {
+            $errors = data_get(
+                $uapiResult,
+                'errors',
+                data_get($uapiResult, 'result.errors', data_get($payload, 'result.errors', []))
+            );
+            $message = is_array($errors) ? (string) ($errors[0] ?? '') : (string) $errors;
+            throw new RuntimeException($message !== '' ? $message : 'cPanel rejected the requested operation.');
         }
 
         return $payload;
