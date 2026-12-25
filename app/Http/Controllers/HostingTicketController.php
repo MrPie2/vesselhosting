@@ -44,6 +44,8 @@ class HostingTicketController
             $adminUrl = '/admin/hosting?focus_hosting=' . $hosting->id
                 . '#suspend-button-' . $hosting->id;
 
+            $ticket->load(['user', 'hosting.plan']);
+
             User::where('role', 'admin')->get()->each(function (User $admin) use ($hosting, $ticket, $adminUrl) {
                 $admin->notify(new VesselhostNotification(
                     'Hosting suspension requested',
@@ -52,7 +54,33 @@ class HostingTicketController
                     'suspension_request',
                     'in_app'
                 ));
+
+                if (filled($admin->email)) {
+                    try {
+                        Mail::to($admin->email)->send(new HostingSuspensionRequested($ticket, true));
+                    } catch (\\Throwable $exception) {
+                        Log::warning('Hosting suspension admin email failed.', [
+                            'ticket_id' => $ticket->id,
+                            'admin_id' => $admin->id,
+                            'email' => $admin->email,
+                            'error' => $exception->getMessage(),
+                        ]);
+                    }
+                }
             });
+
+            if (filled($ticket->user?->email)) {
+                try {
+                    Mail::to($ticket->user->email)->send(new HostingSuspensionRequested($ticket));
+                } catch (\\Throwable $exception) {
+                    Log::warning('Hosting suspension customer confirmation email failed.', [
+                        'ticket_id' => $ticket->id,
+                        'user_id' => $ticket->user_id,
+                        'email' => $ticket->user->email,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
+            }
         }
 
         return back()->with('status', $data['type'] === 'suspension'
