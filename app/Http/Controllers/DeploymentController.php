@@ -190,8 +190,24 @@ class DeploymentController
 
         $api = Http::acceptJson()->withToken($token)->timeout(30);
         $repositoryName = $data['repository_name'];
+        $creationPrompt = [
+            'repository_name' => $repositoryName,
+            'hosting_id' => $hosting->id,
+            'branch' => $data['branch'] ?? '',
+            'deploy_path' => $data['deploy_path'],
+            'ci_cd_enabled' => (bool) ($data['ci_cd_enabled'] ?? false),
+            'run_migrations' => (bool) ($data['run_migrations'] ?? false),
+        ];
 
         try {
+            // Verify the supplied GitHub handle before creating anything.
+            $customerGithubUser = $api->get("https://api.github.com/users/{$data['github_username']}");
+            if ($customerGithubUser->status() === 404) {
+                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)
+                    ->withErrors(['github_username' => 'That GitHub username could not be found. Check the spelling; no repository was created.']);
+            }
+            $customerGithubUser->throw();
+
             $ownerResponse = $api->get("https://api.github.com/users/{$owner}");
             $ownerResponse->throw();
             $ownerType = (string) $ownerResponse->json('type');
@@ -220,9 +236,8 @@ class DeploymentController
             }
 
             if ($createResponse->status() === 422) {
-                throw ValidationException::withMessages([
-                    'repository_name' => 'That repository name is already in use under the Vesselhost GitHub account. Connect the existing repository instead or choose another name.',
-                ]);
+                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)
+                    ->withErrors(['repository_name' => 'That repository name is already in use under the Vesselhost GitHub account. Connect the existing repository instead or choose another name.']);
             }
 
             $createResponse->throw();
@@ -240,8 +255,8 @@ class DeploymentController
             if (!in_array($inviteResponse->status(), [201, 204], true)) {
                 report(new RuntimeException('GitHub repository was created, but collaborator invitation failed: ' . $inviteResponse->body()));
 
-                return back()->withInput()->withErrors([
-                    'deployment' => 'The private repository was created, but GitHub could not invite that username. Check the GitHub username and Vesselhost token collaborator permissions, then contact support to complete access.',
+                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)->withErrors([
+                    'deployment' => 'The private repository was created, but GitHub could not invite that username. The repository has not been connected to your hosting yet. Check the username and Vesselhost token collaborator permissions, then retry or contact support.',
                 ]);
             }
 
@@ -280,8 +295,8 @@ class DeploymentController
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->withErrors([
-                'deployment' => 'Vesselhost could not create the GitHub repository. Check the configured GitHub owner, token permissions and repository availability.',
+            return back()->withInput()->with('repo_creation_prompt', $creationPrompt)->withErrors([
+                'deployment' => 'Vesselhost could not complete repository creation. Check the configured GitHub owner, token permissions and repository availability.',
             ]);
         }
     }
