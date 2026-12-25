@@ -18,20 +18,29 @@
 <div class="table-card p-3 p-lg-4">
     @forelse($notifications as $notification)
         @php($data = $notification->data)
-        <a href="{{ route($readRoute, $notification->id) }}" class="d-flex gap-3 text-decoration-none text-reset border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
+        @php($isSuspensionRequest = $isAdmin && ($data['type'] ?? '') === 'suspension_request')
+        <div class="d-flex gap-3 border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
             <span class="rounded-circle d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;background:#f5f0ff;color:#6f42c1"><i class="bi bi-bell"></i></span>
-            <span class="flex-grow-1">
-                <span class="d-flex justify-content-between gap-2">
-                    <strong>{{ $data['title'] ?? 'Vesselhost notification' }}</strong>
-                    @unless($notification->read_at)<span class="badge text-bg-primary">New</span>@endunless
-                </span>
-                <span class="d-block text-secondary small mt-1">{{ $data['message'] ?? '' }}</span>
-                @if($isAdmin && ($data['type'] ?? '') === 'suspension_request')
-                    <span class="d-inline-flex align-items-center gap-1 text-primary fw-semibold small mt-2"><i class="bi bi-arrow-right-circle"></i> Take Action — Suspend this Account</span>
+            <div class="flex-grow-1 min-width-0">
+                <a href="{{ route($readRoute, $notification->id) }}" class="d-block text-decoration-none text-reset">
+                    <span class="d-flex justify-content-between gap-2">
+                        <strong>{{ $data['title'] ?? 'Vesselhost notification' }}</strong>
+                        @unless($notification->read_at)<span class="badge text-bg-primary">New</span>@endunless
+                    </span>
+                    <span class="d-block text-secondary small mt-1">{{ $data['message'] ?? '' }}</span>
+                    <span class="d-block text-secondary mt-2" style="font-size:.75rem">{{ $notification->created_at?->format('M d, Y · g:i A') }}</span>
+                </a>
+
+                @if($isSuspensionRequest)
+                    @php($actionUrl = $data['url'] ?? '/admin/hosting')
+                    <div class="mt-3">
+                        <a href="{{ url($actionUrl) }}" class="btn btn-primary btn-sm px-3" style="background:#393185;border-color:#393185;">
+                            <i class="bi bi-arrow-right-circle me-1"></i> Take Action — Suspend this Account
+                        </a>
+                    </div>
                 @endif
-                <span class="d-block text-secondary mt-2" style="font-size:.75rem">{{ $notification->created_at?->format('M d, Y · g:i A') }}</span>
-            </span>
-        </a>
+            </div>
+        </div>
     @empty
         <div class="text-center text-secondary py-5"><i class="bi bi-bell-slash fs-1 d-block mb-2"></i>You don't have any notifications yet.</div>
     @endforelse
