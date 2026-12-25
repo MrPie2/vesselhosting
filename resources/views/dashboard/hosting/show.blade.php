@@ -95,28 +95,147 @@
         </div>
 
         <div class="table-card p-4 mb-4">
-            <h5 class="fw-bold mb-1">Hosting services</h5>
-            <p class="small text-secondary mb-3">Server tools will be enabled as each cPanel integration is connected.</p>
-            <div class="row g-3">
-                @foreach([
-                    ['Email accounts', 'bi-envelope', 'Create and manage mailboxes'],
-                    ['MySQL databases', 'bi-database', 'Create databases and users'],
-                    ['phpMyAdmin', 'bi-table', 'Manage database tables'],
-                    ['Redis', 'bi-lightning-charge', 'Configure Redis cache'],
-                    ['SSL certificates', 'bi-shield-lock', 'Manage SSL certificates'],
-                    ["Let's Encrypt", 'bi-lock', 'Issue and renew free SSL'],
-                ] as $service)
-                    <div class="col-md-6">
-                        <div class="border rounded-3 p-3 h-100 d-flex align-items-center gap-3">
-                            <i class="bi {{ $service[1] }} fs-4 text-vh"></i>
-                            <div>
-                                <div class="fw-semibold">{{ $service[0] }}</div>
-                                <div class="small text-secondary">{{ $service[2] }}</div>
-                                <span class="small text-secondary">Integration pending</span>
-                            </div>
-                        </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Email accounts</h5>
+                    <p class="small text-secondary mb-0">Create and remove mailboxes on this hosting account.</p>
+                </div>
+                <i class="bi bi-envelope fs-4 text-vh"></i>
+            </div>
+            @if(isset($emailAccountsError) && $emailAccountsError)
+                <div class="small text-secondary">{{ $emailAccountsError }}</div>
+            @else
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Email address</th><th class="text-end">Action</th></tr></thead>
+                        <tbody>
+                        @forelse($emailAccounts as $mailbox)
+                            @php
+                                $mailAddress = is_array($mailbox)
+                                    ? (string) ($mailbox['email'] ?? $mailbox['email_address'] ?? '')
+                                    : (string) $mailbox;
+                                if ($mailAddress === '' && is_array($mailbox) && !empty($mailbox['login']) && !empty($mailbox['domain'])) {
+                                    $mailAddress = $mailbox['login'].'@'.$mailbox['domain'];
+                                }
+                            @endphp
+                            @if($mailAddress !== '')
+                                <tr>
+                                    <td class="small">{{ $mailAddress }}</td>
+                                    <td class="text-end">
+                                        <form method="POST" action="{{ route('dashboard.hosting.emails.destroy', $hosting) }}" onsubmit="return confirm('Delete this email account? This action cannot be undone.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="email_address" value="{{ $mailAddress }}">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endif
+                        @empty
+                            <tr><td colspan="2" class="small text-secondary">No email accounts found.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+            @unless($accessUnavailable)
+                <form method="POST" action="{{ route('dashboard.hosting.emails.store', $hosting) }}" class="border-top pt-3">
+                    @csrf
+                    <div class="fw-semibold mb-2">Create email account</div>
+                    <label class="form-label small">Email username</label>
+                    <div class="input-group mb-2">
+                        <input class="form-control" name="email" maxlength="64" required pattern="[A-Za-z0-9._+-]+" placeholder="hello">
+                        <span class="input-group-text">@{{ $hosting->domain }}</span>
                     </div>
-                @endforeach
+                    <label class="form-label small">Password</label>
+                    <input class="form-control mb-2" type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+                    <label class="form-label small">Mailbox quota (MB, 0 = unlimited)</label>
+                    <input class="form-control mb-3" type="number" name="quota" min="0" max="100000" value="1024" required>
+                    <button class="btn btn-vh w-100" type="submit">Create email account</button>
+                </form>
+            @endunless
+        </div>
+
+        <div class="table-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">MySQL databases</h5>
+                    <p class="small text-secondary mb-0">Create and manage databases for this hosting account.</p>
+                </div>
+                <i class="bi bi-database fs-4 text-vh"></i>
+            </div>
+            @if(isset($databasesError) && $databasesError)
+                <div class="small text-secondary">{{ $databasesError }}</div>
+            @else
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Database</th><th class="text-end">Action</th></tr></thead>
+                        <tbody>
+                        @forelse($databases as $database)
+                            @php
+                                $databaseName = is_array($database)
+                                    ? (string) ($database['database'] ?? $database['name'] ?? $database['db'] ?? '')
+                                    : (string) $database;
+                            @endphp
+                            @if($databaseName !== '')
+                                <tr>
+                                    <td class="small">{{ $databaseName }}</td>
+                                    <td class="text-end">
+                                        <form method="POST" action="{{ route('dashboard.hosting.databases.destroy', $hosting) }}" onsubmit="return confirm('Delete this database and its data? This action cannot be undone.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="database" value="{{ $databaseName }}">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endif
+                        @empty
+                            <tr><td colspan="2" class="small text-secondary">No databases found.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+            @unless($accessUnavailable)
+                <form method="POST" action="{{ route('dashboard.hosting.databases.store', $hosting) }}" class="border-top pt-3">
+                    @csrf
+                    <label class="form-label small fw-semibold">New database name</label>
+                    <input class="form-control mb-2" name="database" maxlength="40" pattern="[A-Za-z0-9_]+" required placeholder="myapp">
+                    <div class="small text-secondary mb-3">Your cPanel username prefix will be applied automatically.</div>
+                    <button class="btn btn-vh w-100" type="submit">Create database</button>
+                </form>
+            @endunless
+        </div>
+
+        <div class="table-card p-4 mb-4">
+            <h5 class="fw-bold mb-1">Database tools</h5>
+            <p class="small text-secondary">Open phpMyAdmin through a temporary, server-generated cPanel session. No cPanel password is exposed.</p>
+            @unless($accessUnavailable)
+                <a class="btn btn-outline-primary w-100" href="{{ route('dashboard.hosting.phpmyadmin', $hosting) }}" target="_blank" rel="noopener">
+                    <i class="bi bi-box-arrow-up-right me-2"></i>Open phpMyAdmin
+                </a>
+            @else
+                <span class="small text-secondary">Unavailable while this hosting account is inactive.</span>
+            @endunless
+        </div>
+
+        <div class="table-card p-4 mb-4">
+            <h5 class="fw-bold mb-1">Other hosting tools</h5>
+            <p class="small text-secondary mb-3">These integrations are not connected yet.</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="fw-semibold"><i class="bi bi-lightning-charge me-2 text-vh"></i>Redis</div>
+                        <div class="small text-secondary">Redis configuration is not available yet.</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="fw-semibold"><i class="bi bi-shield-lock me-2 text-vh"></i>SSL / Let's Encrypt</div>
+                        <div class="small text-secondary">Certificate management is not available yet.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
