@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Domain;
 use App\Models\Hosting;
 use App\Models\Order;
+use App\Notifications\VesselhostNotification;
 use App\Services\CreateAccountService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,6 +41,7 @@ class ProvisionHosting implements ShouldQueue
         if (!$hostingItem) {
             // Domain-only orders have their own independent domain workflow.
             $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
+            $this->notifyCustomer($order, 'Hosting order completed', 'Your order ' . $order->number . ' has been completed.');
             return;
         }
 
@@ -76,6 +78,7 @@ class ProvisionHosting implements ShouldQueue
             if ($hosting && $hosting->status === 'active' && $hosting->provisioning_status === 'completed') {
                 // The hosting account is already provisioned; do not create it twice.
                 $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
+                $this->notifyCustomer($order, 'Hosting is ready', 'Your hosting account for ' . $hostingDomain . ' is already active.');
                 return;
             }
 
@@ -135,6 +138,7 @@ class ProvisionHosting implements ShouldQueue
             // Hosting completion depends only on WHM. Domain registration,
             // transfer and DNS configuration are separate customer workflows.
             $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
+            $this->notifyCustomer($order, 'Your hosting account is ready', 'Your hosting account for ' . $hostingDomain . ' has been provisioned successfully.', '/dashboard/hosting');
         } catch (Throwable $e) {
             report($e);
             if ($hosting) {
@@ -151,6 +155,25 @@ class ProvisionHosting implements ShouldQueue
             ]);
             throw $e;
         }
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        $order = Order::with('user')->find($this->orderId);
+        if (!$order || !$order->user) return;
+
+        $order->user->notify(new VesselhostNotification(
+            'Hosting setup needs attention',
+            'We could not finish provisioning order ' . $order->number . '. Our team has been alerted and will investigate.',
+            '/dashboard/orders',
+            'provisioning_failed',
+            'in_app'
+        ));
+    }
+
+    private function notifyCustomer(Order $order, string $title, string $message, string $url = '/dashboard/orders'): void
+    {
+        $order->user?->notify(new VesselhostNotification($title, $message, $url, 'provisioning', 'in_app'));
     }
 
     private function resolveWhmPackage(array $meta): string
