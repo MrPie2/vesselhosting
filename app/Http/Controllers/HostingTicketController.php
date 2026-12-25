@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Hosting;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Mail\HostingSuspensionRequested;
 use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class HostingTicketController
 {
