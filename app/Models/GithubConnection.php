@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GithubConnection extends Model
 {
     protected $fillable = [
-        'user_id', 'github_user_id', 'github_login', 'access_token',
+        'user_id', 'github_user_id', 'installation_id', 'github_login', 'access_token',
         'refresh_token', 'expires_at', 'refresh_token_expires_at', 'connected_at',
     ];
 
