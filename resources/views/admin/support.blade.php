@@ -41,11 +41,16 @@
     </div>
     @forelse($tickets as $ticket)
         <div class="border rounded-3 p-3 mb-3">
+            <button class="btn btn-light border-0 rounded-3 p-2 d-flex flex-wrap align-items-center justify-content-between gap-2 w-100 text-start" type="button" data-bs-toggle="collapse" data-bs-target="#admin-ticket-details-{{ $ticket->id }}" aria-expanded="false" aria-controls="admin-ticket-details-{{ $ticket->id }}">
+                <span class="fw-bold"><i class="bi bi-chat-square-text me-2"></i>{{ $ticket->subject }}</span>
+                <span class="d-flex align-items-center gap-2">
+                    <span class="badge badge-soft">{{ ucfirst(str_replace('_', ' ', $ticket->status)) }}</span>
+                    <i class="bi bi-chevron-down"></i>
+                </span>
+            </button>
+            <div class="collapse mt-3" id="admin-ticket-details-{{ $ticket->id }}">
             <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                <div>
-                    <div class="fw-bold">{{ $ticket->subject }}</div>
-                    <div class="small text-secondary">{{ $ticket->user?->name ?: 'Customer' }} · {{ $ticket->user?->email }}</div>
-                </div>
+                <div class="small text-secondary">{{ $ticket->user?->name ?: 'Customer' }} · {{ $ticket->user?->email }}</div>
                 <div class="small text-secondary">{{ $ticket->created_at?->format('M d, Y · g:i A') }}</div>
             </div>
             <div class="small mb-3">
@@ -54,11 +59,7 @@
                 <span class="text-secondary">Hosting:</span> {{ $ticket->hosting?->domain ?: 'Hosting account unavailable' }}
             </div>
 
-            <button class="btn btn-light border rounded-3 btn-sm d-flex align-items-center justify-content-between w-100 text-start mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#admin-ticket-conversation-{{ $ticket->id }}" aria-expanded="false" aria-controls="admin-ticket-conversation-{{ $ticket->id }}">
-                <span class="small fw-semibold"><i class="bi bi-chat-square-text me-2"></i>Conversation <span class="text-secondary fw-normal">({{ $ticket->messages->count() + 1 }} messages)</span></span>
-                <i class="bi bi-chevron-down"></i>
-            </button>
-            <div class="collapse" id="admin-ticket-conversation-{{ $ticket->id }}">
+            <div class="small text-secondary mb-2"><i class="bi bi-chat-dots me-1"></i>{{ $ticket->messages->count() + 1 }} messages</div>
             <div class="rounded-3 p-3 mb-2 border" style="background:#fff;color:#212529">
                 <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                     <span class="small fw-semibold">{{ $ticket->user?->name ?: 'Customer' }} · Original request</span>
@@ -81,7 +82,6 @@
                     <div style="white-space:pre-wrap">{{ $reply->message }}</div>
                 </div>
             @endforeach
-            </div>
 
             @if($ticket->status !== 'closed')
                 <form method="POST" action="{{ route('admin.support.reply', $ticket) }}" class="mt-3">
@@ -107,6 +107,7 @@
                 </select>
                 <button class="btn btn-sm btn-outline-dark">Update status</button>
             </form>
+            </div>
         </div>
     @empty
         <div class="text-center text-secondary py-5">
