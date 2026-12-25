@@ -72,6 +72,28 @@
                 </div>
 
                 @unless($isTerminated)
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#renewal-invoice-{{ $account->id }}">
+                        <i class="bi bi-receipt me-1"></i> Create renewal invoice
+                    </button>
+                    <div class="collapse mt-3" id="renewal-invoice-{{ $account->id }}">
+                        <form method="POST" action="{{ route('admin.hosting.renewal-invoice', $account) }}" class="border rounded-3 p-3">
+                            @csrf
+                            <div class="fw-semibold mb-2">Hosting renewal invoice</div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3"><label class="form-label small">Renewal period</label><select class="form-select form-select-sm" name="months" required><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option><option value="36">36 months</option></select></div>
+                                <div class="col-md-3"><label class="form-label small">Amount</label><input class="form-control form-control-sm" type="number" name="amount" min="0.01" step="0.01" required placeholder="Invoice total"></div>
+                                <div class="col-md-2"><label class="form-label small">Currency</label><input class="form-control form-control-sm text-uppercase" name="currency" value="NGN" minlength="3" maxlength="3" required></div>
+                                <div class="col-md-4"><label class="form-label small">Invoice note (optional)</label><input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Internal billing note"></div>
+                                <div class="col-12"><button class="btn btn-sm btn-success" type="submit" onclick="return confirm('Create a pending hosting renewal invoice for this customer?')">Create invoice</button></div>
+                            </div>
+                            <div class="form-text mt-2">The invoice will appear in the customer's Billing area. The hosting renewal period and amount are recorded against this hosting account.</div>
+                        </form>
+                    </div>
+                </div>
+                @endunless
+
+                @unless($isTerminated)
                 <div class="collapse mt-4" id="{{ $actionId }}">
                     <hr>
                     <div class="row g-4">
