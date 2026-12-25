@@ -123,6 +123,38 @@ class WhmApiService
         return $payload;
     }
 
+    public function api2(Hosting $hosting, string $module, string $function, array $parameters = []): array
+    {
+        $server = $this->serverFor($hosting);
+        $response = Http::withHeaders([
+            'Authorization' => 'whm ' . $server['username'] . ':' . $server['token'],
+            'Accept' => 'application/json',
+        ])->timeout(30)->get(
+            'https://' . $server['hostname'] . ':2087/json-api/cpanel',
+            [
+                'cpanel_jsonapi_user' => strtolower((string) $hosting->username),
+                'cpanel_jsonapi_apiversion' => 2,
+                'cpanel_jsonapi_module' => $module,
+                'cpanel_jsonapi_func' => $function,
+            ] + $parameters
+        );
+
+        $payload = $response->json();
+        if ($response->failed() || !is_array($payload)) {
+            throw new RuntimeException('cPanel API 2 ' . $module . '::' . $function . ' request failed: ' . ($response->body() ?: 'Invalid response.'));
+        }
+
+        if ((int) data_get($payload, 'cpanelresult.event.result', 0) !== 1
+            && (int) data_get($payload, 'cpanelresult.data.0.result', 0) !== 1) {
+            $reason = data_get($payload, 'cpanelresult.data.0.reason')
+                ?: data_get($payload, 'cpanelresult.error')
+                ?: 'cPanel rejected the API 2 request.';
+            throw new RuntimeException((string) $reason);
+        }
+
+        return $payload;
+    }
+
     private function normalizeHostname(string $hostname): string
     {
         $hostname = strtolower(trim($hostname));
