@@ -33,6 +33,54 @@ class ProvisionHosting implements ShouldQueue
             'provisioning_error' => null,
         ]);
 
+        // Renewal invoices are handled separately from new WHM account creation.
+        $hostingRenewalItem = $order->items->firstWhere('type', 'hosting_renewal');
+        if ($hostingRenewalItem) {
+            $meta = $hostingRenewalItem->meta ?? [];
+            $hosting = Hosting::whereKey($meta['hosting_id'] ?? null)
+                ->where('user_id', $order->user_id)
+                ->first();
+
+            if (!$hosting) {
+                $order->update([
+                    'provisioning_status' => 'failed',
+                    'provisioning_error' => 'The hosting account linked to this renewal invoice could not be found.',
+                ]);
+                throw new \\RuntimeException('The hosting account linked to this renewal invoice could not be found.');
+            }
+
+            $months = max(1, (int) ($meta['months'] ?? $hostingRenewalItem->quantity ?? 1));
+            $renewalBase = $hosting->expiry_date && $hosting->expiry_date->isFuture()
+                ? $hosting->expiry_date->copy()
+                : now();
+            $hosting->update(['expiry_date' => $renewalBase->addMonths($months)]);
+
+            $order->update(['provisioning_status' => 'completed', 'provisioning_error' => null]);
+            $this->notifyCustomer(
+                $order,
+                'Hosting renewal payment received',
+                'Your hosting renewal for ' . ($hosting->domain ?: $hosting->username) . ' has been applied. The account expiry date has been extended.'
+            );
+            return;
+        }
+
+        $domainRenewalItem = $order->items->firstWhere('type', 'domain_renewal');
+        if ($domainRenewalItem) {
+            // Do not claim registrar renewal succeeded. The current registrar
+            // service only supports registration and domain-management calls.
+            // Keep this visible for the admin to complete with the registrar.
+            $order->update([
+                'provisioning_status' => 'manual_action_required',
+                'provisioning_error' => 'Payment received. Registrar renewal must be completed and the domain expiry date updated manually.',
+            ]);
+            $this->notifyCustomer(
+                $order,
+                'Domain renewal payment received',
+                'We have received payment for your domain renewal. The registrar renewal is being processed by our team.'
+            );
+            return;
+        }
+
         // Domain registration is deliberately outside hosting provisioning.
         // A customer may own the domain already or register it elsewhere.
         // We only maintain a local domain record so WHM hosting can be linked to it.
