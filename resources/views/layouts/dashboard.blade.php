@@ -22,6 +22,7 @@
 <a class="{{ request()->routeIs('admin.domains*')?'active':'' }}" href="{{ route('admin.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('admin.hosting*')?'active':'' }}" href="{{ route('admin.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
 <a class="{{ request()->routeIs('admin.orders*')?'active':'' }}" href="{{ route('admin.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
+<a class="{{ request()->routeIs('admin.support*')?'active':'' }}" href="{{ route('admin.support') }}"><i class="bi bi-headset"></i> Support Tickets</a>
 <a class="{{ request()->routeIs('admin.plans*')?'active':'' }}" href="{{ route('admin.plans') }}"><i class="bi bi-box-seam"></i> Hosting Plans</a>
 <a class="{{ request()->routeIs('admin.domain-prices*')?'active':'' }}" href="{{ route('admin.domain-prices') }}"><i class="bi bi-tags"></i> Domain Pricing</a>
 
@@ -32,6 +33,7 @@
 <a class="{{ request()->routeIs('dashboard.domains*')?'active':'' }}" href="{{ route('dashboard.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('dashboard.hosting*')?'active':'' }}" href="{{ route('dashboard.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
 <a class="{{ request()->routeIs('dashboard.orders*')?'active':'' }}" href="{{ route('dashboard.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
+<a class="{{ request()->routeIs('dashboard.support*')?'active':'' }}" href="{{ route('dashboard.support') }}"><i class="bi bi-headset"></i> Support</a>
 @endif
 </nav>
 <div class="mt-auto position-absolute bottom-0 start-0 end-0 p-3">
