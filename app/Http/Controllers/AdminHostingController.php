@@ -351,35 +351,7 @@ class AdminHostingController
 
     private function whmRequest(Hosting $hosting, string $function, array $parameters): array
     {
-        $hostname = trim((string) ($hosting->server_hostname ?: config('services.whm.hostname')));
-        $username = (string) config('services.whm.username');
-        $token = (string) config('services.whm.token');
-
-        if ($hostname === '' || $username === '' || $token === '') {
-            throw new RuntimeException('WHM is not configured for this hosting server.');
-        }
-
-        $hostname = preg_replace('#^https?://#i', '', $hostname);
-        $hostname = preg_replace('/:2087$/', '', $hostname);
-
-        $response = Http::withHeaders([
-            'Authorization' => 'whm ' . $username . ':' . $token,
-            'Accept' => 'application/json',
-        ])->timeout(30)->get(
-            'https://' . $hostname . ':2087/json-api/' . $function,
-            ['api.version' => 1] + $parameters
-        );
-
-        $result = $response->json();
-        if ($response->failed() || !is_array($result)) {
-            throw new RuntimeException('WHM ' . $function . ' request failed: ' . ($response->body() ?: 'Invalid response.'));
-        }
-
-        if ((int) data_get($result, 'metadata.result', 1) !== 1) {
-            throw new RuntimeException((string) data_get($result, 'metadata.reason', 'WHM rejected the request.'));
-        }
-
-        return $result;
+        return app(\App\Services\WhmApiService::class)->request($hosting, $function, $parameters);
     }
 
     private function registrarDomain(Hosting $hosting): Domain
