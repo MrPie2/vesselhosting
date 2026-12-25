@@ -23,6 +23,7 @@
 <a class="{{ request()->routeIs('admin.hosting*')?'active':'' }}" href="{{ route('admin.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
 <a class="{{ request()->routeIs('admin.orders*')?'active':'' }}" href="{{ route('admin.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
 <a class="{{ request()->routeIs('admin.support*')?'active':'' }}" href="{{ route('admin.support') }}"><i class="bi bi-headset"></i> Support Tickets</a>
+<a class="{{ request()->routeIs('admin.broadcasts*')?'active':'' }}" href="{{ route('admin.broadcasts') }}"><i class="bi bi-megaphone"></i> Notifications & Broadcasts</a>
 <a class="{{ request()->routeIs('admin.plans*')?'active':'' }}" href="{{ route('admin.plans') }}"><i class="bi bi-box-seam"></i> Hosting Plans</a>
 <a class="{{ request()->routeIs('admin.domain-prices*')?'active':'' }}" href="{{ route('admin.domain-prices') }}"><i class="bi bi-tags"></i> Domain Pricing</a>
 
@@ -34,6 +35,7 @@
 <a class="{{ request()->routeIs('dashboard.hosting*')?'active':'' }}" href="{{ route('dashboard.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
 <a class="{{ request()->routeIs('dashboard.orders*')?'active':'' }}" href="{{ route('dashboard.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
 <a class="{{ request()->routeIs('dashboard.support*')?'active':'' }}" href="{{ route('dashboard.support') }}"><i class="bi bi-headset"></i> Support</a>
+<a class="{{ request()->routeIs('dashboard.notifications*')?'active':'' }}" href="{{ route('dashboard.notifications') }}"><i class="bi bi-bell"></i> Notifications @if(auth()->user()->unreadNotifications()->exists())<span class="badge text-bg-danger ms-1">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
 @endif
 </nav>
 <div class="mt-auto position-absolute bottom-0 start-0 end-0 p-3">
@@ -51,6 +53,11 @@
             <span class="fw-bold">{{ $title ?? 'Dashboard' }}</span>
         </div>
         <div class="d-flex align-items-center gap-3">
+            @if(auth()->user()?->role !== "admin")
+            <a href="{{ route('dashboard.notifications') }}" class="btn btn-light position-relative" aria-label="Notifications"><i class="bi bi-bell"></i>@if(auth()->user()->unreadNotifications()->exists())<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
+            @else
+            <a href="{{ route('admin.broadcasts') }}" class="btn btn-light" aria-label="Broadcasts"><i class="bi bi-megaphone"></i></a>
+            @endif
             <span class="small text-secondary d-none d-md-block">{{ auth()->user()?->email }}</span>
             <div class="rounded-circle bg-vh text-white d-grid place-items-center" style="width:38px;height:38px">{{ strtoupper(substr(auth()->user()?->name,0,1)) }}</div>
         </div></header>
