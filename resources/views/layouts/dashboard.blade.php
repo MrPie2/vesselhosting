@@ -56,6 +56,7 @@
             @if(auth()->user()?->role !== "admin")
             <a href="{{ route('dashboard.notifications') }}" class="btn btn-light position-relative" aria-label="Notifications"><i class="bi bi-bell"></i>@if(auth()->user()->unreadNotifications()->exists())<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
             @else
+            <a href="{{ route('admin.notifications') }}" class="btn btn-light position-relative" aria-label="Notifications"><i class="bi bi-bell"></i>@if(auth()->user()->unreadNotifications()->exists())<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
             <a href="{{ route('admin.broadcasts') }}" class="btn btn-light" aria-label="Broadcasts"><i class="bi bi-megaphone"></i></a>
             @endif
             <span class="small text-secondary d-none d-md-block">{{ auth()->user()?->email }}</span>
