@@ -209,6 +209,59 @@
         </div>
 
         <div class="table-card p-4 mb-4">
+            <h5 class="fw-bold mb-1">MySQL users</h5>
+            <p class="small text-secondary mb-3">Create a database user and grant it access to one of your databases.</p>
+            @if(isset($databaseUsersError) && $databaseUsersError)
+                <div class="small text-secondary">{{ $databaseUsersError }}</div>
+            @else
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Database user</th></tr></thead>
+                        <tbody>
+                        @forelse($databaseUsers as $databaseUser)
+                            @php
+                                $databaseUserName = is_array($databaseUser)
+                                    ? (string) ($databaseUser['user'] ?? $databaseUser['name'] ?? '')
+                                    : (string) $databaseUser;
+                            @endphp
+                            @if($databaseUserName !== '')
+                                <tr><td class="small">{{ $databaseUserName }}</td></tr>
+                            @endif
+                        @empty
+                            <tr><td class="small text-secondary">No database users found.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+            @unless($accessUnavailable)
+                <form method="POST" action="{{ route('dashboard.hosting.database-users.store', $hosting) }}" class="border-top pt-3">
+                    @csrf
+                    <label class="form-label small fw-semibold">Database user name</label>
+                    <input class="form-control mb-2" name="database_user" maxlength="16" pattern="[A-Za-z0-9_]+" required placeholder="appuser">
+                    <label class="form-label small fw-semibold">Password</label>
+                    <input class="form-control mb-2" type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+                    <label class="form-label small fw-semibold">Assign to database</label>
+                    <select class="form-select mb-3" name="database" required>
+                        <option value="">Select a database</option>
+                        @foreach($databases as $database)
+                            @php
+                                $databaseName = is_array($database)
+                                    ? (string) ($database['database'] ?? $database['name'] ?? $database['db'] ?? '')
+                                    : (string) $database;
+                            @endphp
+                            @if($databaseName !== '')
+                                <option value="{{ $databaseName }}">{{ $databaseName }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                    <div class="small text-secondary mb-3">All privileges will be granted on the selected database. cPanel applies your account prefix automatically.</div>
+                    <button class="btn btn-vh w-100" type="submit">Create user and assign privileges</button>
+                </form>
+            @endunless
+        </div>
+
+        <div class="table-card p-4 mb-4">
             <h5 class="fw-bold mb-1">Database tools</h5>
             <p class="small text-secondary">Open phpMyAdmin through a temporary, server-generated cPanel session. No cPanel password is exposed.</p>
             @unless($accessUnavailable)
