@@ -76,6 +76,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
     Route::get('/support',[CustomerSupportController::class,'index'])->name('support');
+    Route::post('/support',[CustomerSupportController::class,'store'])->name('support.store');
     Route::get('/orders',[OrderController::class,'index'])->name('orders');
     Route::get('/orders/{order}',[OrderController::class,'show'])->name('orders.show');
 
