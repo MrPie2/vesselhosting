@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -331,6 +332,15 @@ class AdminController
             ]);
 
         });
+
+        $order->refresh();
+        $order->user?->notify(new VesselhostNotification(
+            'Offline payment recorded',
+            'Your offline payment for order ' . $order->number . ' has been recorded by Vesselhost.',
+            '/dashboard/orders',
+            'payment_confirmed',
+            'in_app'
+        ));
 
         // Run provisioning in this request after the payment transaction commits.
         // This guarantees WHM createacct is called immediately without depending
