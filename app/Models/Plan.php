@@ -8,6 +8,9 @@ class Plan extends Model
 {
     protected $table = 'plans';
 
+    // The plans table was created without created_at/updated_at columns.
+    public $timestamps = false;
+
     protected $fillable = [
         'name',
         'bandwidth',
