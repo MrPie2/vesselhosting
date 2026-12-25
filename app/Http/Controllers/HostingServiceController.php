@@ -77,6 +77,59 @@ class HostingServiceController
         return back()->with('status', 'Database created successfully.');
     }
 
+    public function storeDatabaseUser(Request $request, Hosting $hosting)
+    {
+        $this->assertManageable($hosting);
+        $data = $request->validate([
+            'database' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z0-9_]+$/'],
+            'database_user' => ['required', 'string', 'min:1', 'max:16', 'regex:/^[a-zA-Z0-9_]+$/'],
+            'password' => ['required', 'string', 'min:12', 'max:72'],
+        ]);
+
+        $service = app(WhmApiService::class);
+        try {
+            $listed = $service->uapi($hosting, 'Mysql', 'list_databases');
+            $databases = $this->uapiData($listed);
+            $ownedNames = collect($databases)->map(function ($database) {
+                if (is_string($database)) {
+                    return $database;
+                }
+                return (string) ($database['database'] ?? $database['name'] ?? $database['db'] ?? '');
+            })->filter()->all();
+
+            abort_unless(in_array($data['database'], $ownedNames, true), 404, 'Database not found on this hosting account.');
+
+            $service->uapi($hosting, 'Mysql', 'create_user', [
+                'name' => $data['database_user'],
+                'password' => $data['password'],
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['hosting_service' => 'The database user could not be created. Check the username or contact support.']);
+        }
+
+        try {
+            $service->uapi($hosting, 'Mysql', 'set_privileges_on_database', [
+                'user' => $data['database_user'],
+                'database' => $data['database'],
+                'privileges' => 'ALL PRIVILEGES',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            try {
+                $service->uapi($hosting, 'Mysql', 'delete_user', [
+                    'name' => $data['database_user'],
+                ]);
+            } catch (Throwable $rollbackException) {
+                report($rollbackException);
+            }
+
+            return back()->withErrors(['hosting_service' => 'The database user was created, but its permissions could not be assigned. The system attempted to remove the new user; please verify in cPanel.']);
+        }
+
+        return back()->with('status', 'Database user created and granted access to the selected database.');
+    }
+
     public function destroyDatabase(Request $request, Hosting $hosting)
     {
         $this->assertManageable($hosting);
