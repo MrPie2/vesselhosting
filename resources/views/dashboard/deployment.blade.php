@@ -126,6 +126,15 @@
                 @if($project->run_migrations)<span class="badge text-bg-warning">Migrations allowed</span>@endif
             </div>
             <div class="small text-secondary mt-2">Repository inspection complete. Deployment execution and CI/CD activation will appear here once the SSH target and workflow have been configured.</div>
+            @if(!$project->ssh_authorized_at)
+                <form method="POST" action="{{ route('dashboard.deployment.prepare-ssh', $project) }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-key me-1"></i> Prepare secure SSH access</button>
+                    <div class="form-text">Creates a dedicated key inside this hosting account and authorizes it for Vesselhost deployment access.</div>
+                </form>
+            @else
+                <div class="small text-success mt-3"><i class="bi bi-shield-check me-1"></i> Dedicated cPanel SSH key authorized</div>
+            @endif
         </div>
     @empty
         <div class="text-center py-5">
