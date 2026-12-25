@@ -33,6 +33,7 @@
 <a class="{{ request()->routeIs('dashboard.products*')?'active':'' }}" href="{{ route('dashboard.products') }}"><i class="bi bi-chart"></i> Place new order</a>
 <a class="{{ request()->routeIs('dashboard.domains*')?'active':'' }}" href="{{ route('dashboard.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('dashboard.hosting*')?'active':'' }}" href="{{ route('dashboard.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
+<a class="{{ request()->routeIs('dashboard.deployment*')?'active':'' }}" href="{{ route('dashboard.deployment') }}"><i class="bi bi-cloud-arrow-up"></i> Deployment</a>
 <a class="{{ request()->routeIs('dashboard.orders*')?'active':'' }}" href="{{ route('dashboard.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
 <a class="{{ request()->routeIs('dashboard.support*')?'active':'' }}" href="{{ route('dashboard.support') }}"><i class="bi bi-headset"></i> Support</a>
 <a class="{{ request()->routeIs('dashboard.notifications*')?'active':'' }}" href="{{ route('dashboard.notifications') }}"><i class="bi bi-bell"></i> Notifications @if(auth()->user()->unreadNotifications()->exists())<span class="badge text-bg-danger ms-1">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
