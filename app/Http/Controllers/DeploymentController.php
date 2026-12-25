@@ -53,6 +53,7 @@ class DeploymentController
             'redirect_uri' => $redirect,
             'state' => $state,
             'allow_signup' => 'false',
+            'scope' => 'offline_access',
         ]));
     }
 
