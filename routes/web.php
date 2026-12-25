@@ -12,6 +12,7 @@ use App\Http\Controllers\HostingServiceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminSupportController;
 use App\Http\Controllers\AdminHostingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
