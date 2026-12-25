@@ -33,7 +33,11 @@
             </div>
 
             <div class="mt-3">
-                <div class="small fw-semibold text-secondary mb-2">Conversation</div>
+                <button class="btn btn-light border rounded-3 btn-sm d-flex align-items-center justify-content-between w-100 text-start mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#customer-ticket-conversation-{{ $ticket->id }}" aria-expanded="false" aria-controls="customer-ticket-conversation-{{ $ticket->id }}">
+                    <span class="small fw-semibold"><i class="bi bi-chat-square-text me-2"></i>Conversation <span class="text-secondary fw-normal">({{ $ticket->messages->count() + 1 }} messages)</span></span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="collapse" id="customer-ticket-conversation-{{ $ticket->id }}">
                 <div class="rounded-3 p-3 mb-2 border" style="background:#fff;color:#212529">
                     <div class="d-flex justify-content-between gap-2 mb-2">
                         <span class="small fw-semibold">You · Original request</span>
@@ -50,6 +54,7 @@
                         <div style="white-space:pre-wrap">{{ $reply->message }}</div>
                     </div>
                 @endforeach
+                </div>
             </div>
 
             @if($ticket->status !== 'closed')
