@@ -66,31 +66,73 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h5 class="fw-bold mb-1">Resource usage</h5>
-                    <p class="small text-secondary mb-0">Live values retrieved from your cPanel server.</p>
+                    <p class="small text-secondary mb-0">Live storage and current-month bandwidth from your assigned cPanel server.</p>
                 </div>
                 <i class="bi bi-activity fs-4 text-vh"></i>
             </div>
             @if($accountSummaryError)
-                <div class="text-secondary small">{{ $accountSummaryError }}</div>
-            @elseif(is_array($accountSummary))
+                <div class="alert alert-warning small mb-0">{{ $accountSummaryError }}</div>
+            @else
                 <div class="row g-3">
                     <div class="col-md-6">
                         <div class="border rounded-3 p-3 h-100">
-                            <div class="small text-secondary">Disk usage</div>
-                            <div class="h5 fw-bold mb-0">{{ $accountSummary['diskused'] ?? 'Not reported' }}</div>
-                            <div class="small text-secondary">Quota: {{ $accountSummary['disklimit'] ?? 'Not reported' }}</div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">Disk space</span>
+                                <i class="bi bi-hdd fs-5 text-vh"></i>
+                            </div>
+                            @if($diskAvailable)
+                                <div class="h4 fw-bold mb-1">{{ $this->formatStorageBytes($diskUsedBytes) }}</div>
+                                <div class="small text-secondary mb-3">Used storage</div>
+                                @if($diskUnlimited)
+                                    <div class="progress mb-2" style="height:10px;"><div class="progress-bar bg-primary" role="progressbar" style="width:100%"></div></div>
+                                    <div class="small text-secondary">No disk quota limit</div>
+                                @else
+                                    <div class="progress mb-2" style="height:10px;">
+                                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $diskUsedPercent }}%" aria-valuenow="{{ $diskUsedPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between gap-2 small">
+                                        <span class="text-secondary">Used: {{ $diskUsedPercent }}%</span>
+                                        <span class="text-success">Left: {{ $this->formatStorageBytes($diskRemainingBytes) }}</span>
+                                    </div>
+                                    <div class="small text-secondary mt-2">Total: {{ $this->formatStorageBytes($diskLimitBytes) }}</div>
+                                @endif
+                            @else
+                                <div class="small text-secondary">Disk usage or quota is not reported by the server.</div>
+                            @endif
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="border rounded-3 p-3 h-100">
-                            <div class="small text-secondary">Bandwidth quota</div>
-                            <div class="h5 fw-bold mb-0">{{ $accountSummary['bandwidthlimit'] ?? $hosting->plan?->bandwidth ?? 'Not reported' }}</div>
-                            <div class="small text-secondary">Current usage is provided by the server's bandwidth report.</div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">Bandwidth</span>
+                                <i class="bi bi-bar-chart-line fs-5 text-vh"></i>
+                            </div>
+                            @if($bandwidthUsageError)
+                                <div class="small text-secondary">{{ $bandwidthUsageError }}</div>
+                            @elseif($bandwidthUsedBytes !== null)
+                                <div class="h4 fw-bold mb-1">{{ $this->formatStorageBytes($bandwidthUsedBytes) }}</div>
+                                <div class="small text-secondary mb-3">Used this month</div>
+                                @if($bandwidthUnlimited)
+                                    <div class="progress mb-2" style="height:10px;"><div class="progress-bar bg-info" role="progressbar" style="width:100%"></div></div>
+                                    <div class="small text-secondary">Unlimited monthly bandwidth</div>
+                                @elseif($bandwidthLimitBytes !== null && $bandwidthLimitBytes > 0)
+                                    <div class="progress mb-2" style="height:10px;">
+                                        <div class="progress-bar bg-info" role="progressbar" style="width: {{ $bandwidthUsedPercent }}%" aria-valuenow="{{ $bandwidthUsedPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between gap-2 small">
+                                        <span class="text-secondary">Used: {{ $bandwidthUsedPercent }}%</span>
+                                        <span class="text-success">Left: {{ $this->formatStorageBytes($bandwidthRemainingBytes) }}</span>
+                                    </div>
+                                    <div class="small text-secondary mt-2">Monthly limit: {{ $this->formatStorageBytes($bandwidthLimitBytes) }}</div>
+                                @else
+                                    <div class="small text-secondary">Monthly bandwidth quota is not reported by the server.</div>
+                                @endif
+                            @else
+                                <div class="small text-secondary">Monthly bandwidth usage is not available yet.</div>
+                            @endif
                         </div>
                     </div>
                 </div>
-            @else
-                <div class="text-secondary small">Usage information will appear when the cPanel account is fully provisioned.</div>
             @endif
         </div>
 
