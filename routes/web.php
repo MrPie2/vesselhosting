@@ -6,6 +6,7 @@ use App\Http\Controllers\DnsRecordController;
 use App\Http\Controllers\DomainController;
 use App\Http\Controllers\DomainSearchController;
 use App\Http\Controllers\HostingController;
+use App\Http\Controllers\HostingTicketController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\AdminController;
@@ -62,7 +63,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::delete('/domains/{domain}/dns/{record}',[DnsRecordController::class,'destroy'])->name('dns.destroy');
 
     Route::get('/hosting',[HostingController::class,'index'])->name('hosting');
-    Route::get('/hosting/{hosting}',[HostingController::class,'show'])->name('hosting.show');
+    Route::get('/hosting/{hosting}',[HostingController::class,'show'])->whereNumber('hosting')->name('hosting.show');
+    Route::post('/hosting/{hosting}/tickets',[HostingTicketController::class,'store'])->whereNumber('hosting')->name('hosting.tickets.store');
 
     Route::get('/orders',[OrderController::class,'index'])->name('orders');
     Route::get('/orders/{order}',[OrderController::class,'show'])->name('orders.show');
