@@ -16,6 +16,42 @@
     <div class="alert alert-danger rounded-3">{{ $errors->first() }}</div>
 @endif
 
+@if(session('repo_creation_prompt'))
+    @php($repoPrompt = session('repo_creation_prompt'))
+    <div class="alert alert-warning rounded-3 mt-3">
+        <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-question-circle-fill fs-4"></i>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">Repository not found</h5>
+                <p class="small mb-3">Vesselhost couldn't find or access that repository. If the repository really doesn't exist, we can create a new private repository under the Vesselhost GitHub account and invite you as a collaborator. Nothing will be created unless you confirm below.</p>
+                <form method="POST" action="{{ route('dashboard.deployment.create-repository') }}" class="bg-white border rounded-3 p-3">
+                    @csrf
+                    <input type="hidden" name="hosting_id" value="{{ $repoPrompt['hosting_id'] }}">
+                    <input type="hidden" name="branch" value="{{ $repoPrompt['branch'] }}">
+                    <input type="hidden" name="deploy_path" value="{{ $repoPrompt['deploy_path'] }}">
+                    @if($repoPrompt['ci_cd_enabled'])<input type="hidden" name="ci_cd_enabled" value="1">@endif
+                    @if($repoPrompt['run_migrations'])<input type="hidden" name="run_migrations" value="1">@endif
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">New repository name</label>
+                            <input class="form-control" name="repository_name" value="{{ old('repository_name', $repoPrompt['repository_name']) }}" required maxlength="100" pattern="[A-Za-z0-9_.-]+">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Your GitHub username</label>
+                            <input class="form-control" name="github_username" value="{{ old('github_username') }}" placeholder="your-github-username" required maxlength="39" pattern="[A-Za-z0-9-]+">
+                        </div>
+                    </div>
+                    <div class="small text-secondary mt-2">The repository will be private. Vesselhost will send your GitHub account an invitation with push access. You must accept the invitation before pushing your code.</div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" class="btn btn-vh btn-sm"><i class="bi bi-plus-circle me-1"></i> Create private repository</button>
+                        <a href="{{ route('dashboard.deployment') }}" class="btn btn-outline-secondary btn-sm">Skip</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
+
 <div class="row g-4">
     <div class="col-xl-5">
         <div class="table-card p-4 h-100">
