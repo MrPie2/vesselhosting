@@ -40,9 +40,12 @@ class DeploymentSshKeyService
             'abort_on_existing_key' => 0,
         ]);
 
-        $privateKey = $this->extractKey($generated);
-        if (!$privateKey) {
-            throw new RuntimeException('cPanel created or checked the SSH key, but did not return its private key. Verify the cPanel SSH API response and permissions.');
+        $privateResponse = $this->whm->uapi($hosting, 'SSH', 'fetchkey', [
+            'name' => $keyName,
+        ]);
+        $privateKey = $this->extractKey($privateResponse);
+        if (!$privateKey || !str_contains($privateKey, 'PRIVATE KEY')) {
+            throw new RuntimeException('cPanel generated the SSH key, but its private key could not be retrieved. Verify the account SSH feature and WHM API permissions.');
         }
 
         $publicResponse = $this->whm->uapi($hosting, 'SSH', 'fetchkey', [
