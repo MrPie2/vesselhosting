@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\DeploymentProject;
+use App\Models\GithubConnection;
 use App\Models\Hosting;
 use App\Services\DeploymentSshKeyService;
+use App\Services\GithubUserTokenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 use RuntimeException;
+use Throwable;
 
 class DeploymentController
 {
@@ -28,46 +30,118 @@ class DeploymentController
             ->latest()
             ->get();
 
-        return view('dashboard.deployment', compact('hostings', 'projects'));
+        $githubConnection = GithubConnection::where('user_id', Auth::id())->first();
+
+        return view('dashboard.deployment', compact('hostings', 'projects', 'githubConnection'));
     }
 
-    public function connect(Request $request)
+    public function redirectToGithub(Request $request)
+    {
+        $clientId = config('services.github_deployment.client_id');
+        $redirect = config('services.github_deployment.redirect');
+
+        if (!$clientId || !$redirect || !config('services.github_deployment.client_secret')) {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'GitHub App authorization is not configured. Please contact Vesselhost support.']);
+        }
+
+        $state = bin2hex(random_bytes(32));
+        $request->session()->put('github_oauth_state', $state);
+
+        return redirect()->away('https://github.com/login/oauth/authorize?' . http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => $redirect,
+            'state' => $state,
+            'allow_signup' => 'false',
+        ]));
+    }
+
+    public function githubCallback(Request $request)
+    {
+        $expectedState = (string) $request->session()->pull('github_oauth_state');
+        if (!$expectedState || !hash_equals($expectedState, (string) $request->query('state'))) {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'GitHub authorization could not be verified. Please try connecting again.']);
+        }
+
+        if ($request->filled('error')) {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'GitHub authorization was cancelled or denied.']);
+        }
+
+        $code = (string) $request->query('code');
+        if ($code === '') {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'GitHub did not return an authorization code.']);
+        }
+
+        try {
+            $tokenResponse = Http::asForm()->acceptJson()->timeout(20)->post('https://github.com/login/oauth/access_token', [
+                'client_id' => config('services.github_deployment.client_id'),
+                'client_secret' => config('services.github_deployment.client_secret'),
+                'code' => $code,
+                'redirect_uri' => config('services.github_deployment.redirect'),
+            ]);
+
+            if (!$tokenResponse->successful() || !$tokenResponse->json('access_token')) {
+                throw new RuntimeException('GitHub did not issue an access token.');
+            }
+
+            $accessToken = (string) $tokenResponse->json('access_token');
+            $profileResponse = Http::acceptJson()->withToken($accessToken)->timeout(20)->get('https://api.github.com/user');
+            $profileResponse->throw();
+            $profile = $profileResponse->json();
+
+            GithubConnection::updateOrCreate(
+                ['user_id' => Auth::id()],
+                [
+                    'github_user_id' => (string) ($profile['id'] ?? ''),
+                    'github_login' => (string) $profile['login'],
+                    'access_token' => $accessToken,
+                    'refresh_token' => $tokenResponse->json('refresh_token'),
+                    'expires_at' => $tokenResponse->json('expires_in')
+                        ? now()->addSeconds((int) $tokenResponse->json('expires_in'))
+                        : null,
+                    'refresh_token_expires_at' => $tokenResponse->json('refresh_token_expires_in')
+                        ? now()->addSeconds((int) $tokenResponse->json('refresh_token_expires_in'))
+                        : null,
+                    'connected_at' => now(),
+                ]
+            );
+
+            return redirect()->route('dashboard.deployment')
+                ->with('status', 'GitHub account @' . $profile['login'] . ' connected. Repositories will remain owned by your GitHub account.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'Vesselhost could not complete GitHub authorization. Please try again.']);
+        }
+    }
+
+    public function connect(Request $request, GithubUserTokenService $tokens)
     {
         $data = $request->validate([
             'hosting_id' => ['required', 'integer'],
             'repository_url' => ['required', 'url', 'max:2048'],
-            'github_token' => ['nullable', 'string', 'max:500'],
             'branch' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'deploy_path' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'ci_cd_enabled' => ['nullable', 'boolean'],
             'run_migrations' => ['nullable', 'boolean'],
         ]);
 
-        if (preg_match('/(^|\/)\.\.?($|\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\')) {
-            throw ValidationException::withMessages([
-                'deploy_path' => 'Choose a relative directory without dot segments or backslashes.',
-            ]);
-        }
+        $this->validateDeployPath($data['deploy_path']);
+        $hosting = $this->ownedActiveHosting($data['hosting_id']);
+        $connection = GithubConnection::where('user_id', Auth::id())->first();
 
-        if ($request->boolean('ci_cd_enabled') && blank($data['github_token'] ?? null)) {
-            throw ValidationException::withMessages([
-                'github_token' => 'CI/CD setup requires a GitHub fine-grained token with Contents and Workflows write access for this repository.',
-            ]);
+        if (!$connection) {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'Connect your GitHub account before linking a repository.']);
         }
-
-        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
-        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
-        abort_unless(
-            strtolower((string) $hosting->status) === 'active'
-            && filled($hosting->username)
-            && filled($hosting->server_hostname),
-            403,
-            'Choose an active hosting account with a configured cPanel username and server.'
-        );
 
         $parts = parse_url($data['repository_url']);
-        $repositoryPath = trim((string) ($parts['path'] ?? ''), '/');
-        $segments = explode('/', preg_replace('/\.git$/i', '', $repositoryPath));
+        $path = trim((string) ($parts['path'] ?? ''), '/');
+        $segments = explode('/', preg_replace('/\.git$/i', '', $path));
 
         if (strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || strtolower((string) ($parts['host'] ?? '')) !== 'github.com'
@@ -75,52 +149,40 @@ class DeploymentController
             || !preg_match('/^[A-Za-z0-9_.-]+$/', $segments[0])
             || !preg_match('/^[A-Za-z0-9_.-]+$/', $segments[1])) {
             throw ValidationException::withMessages([
-                'repository_url' => 'Enter a valid GitHub repository URL, such as https://github.com/owner/repository.',
+                'repository_url' => 'Enter a valid GitHub repository URL, such as https://github.com/username/repository.',
             ]);
         }
 
         [$owner, $repository] = $segments;
-        $token = trim((string) ($data['github_token'] ?? ''));
-        $api = Http::acceptJson()->timeout(20);
-
-        if ($token !== '') {
-            $api = $api->withToken($token);
-        }
 
         try {
+            $token = $tokens->accessToken($connection);
+            $api = Http::acceptJson()->withToken($token)->timeout(25);
             $repoResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}");
 
             if ($repoResponse->status() === 404) {
-                return back()
-                    ->withInput($request->except('github_token'))
-                    ->with('repo_creation_prompt', [
-                        'repository_name' => $repository,
-                        'hosting_id' => $hosting->id,
-                        'branch' => $data['branch'] ?? '',
-                        'deploy_path' => $data['deploy_path'],
-                        'ci_cd_enabled' => $request->boolean('ci_cd_enabled'),
-                        'run_migrations' => $request->boolean('run_migrations'),
-                    ]);
+                return back()->withInput()->with('repo_creation_prompt', [
+                    'repository_name' => $repository,
+                    'repository_owner' => $owner,
+                    'hosting_id' => $hosting->id,
+                    'branch' => $data['branch'] ?? '',
+                    'deploy_path' => $data['deploy_path'],
+                    'ci_cd_enabled' => $request->boolean('ci_cd_enabled'),
+                    'run_migrations' => $request->boolean('run_migrations'),
+                ]);
             }
 
             if ($repoResponse->status() === 401 || $repoResponse->status() === 403) {
-                throw ValidationException::withMessages([
-                    'github_token' => 'GitHub rejected the token or its permissions. Check the token and repository access.',
-                ]);
+                throw new RuntimeException('GitHub denied access. Check the GitHub App permissions and reconnect if necessary.');
             }
 
             $repoResponse->throw();
             $repoData = $repoResponse->json();
-
             $contentsResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}/contents");
             $contentsResponse->throw();
 
-            $rootFiles = collect($contentsResponse->json())
-                ->pluck('name')
-                ->filter()
-                ->map(fn ($name) => strtolower($name))
-                ->all();
-
+            $rootFiles = collect($contentsResponse->json())->pluck('name')->filter()
+                ->map(fn ($name) => strtolower($name))->all();
             $projectType = $this->detectProjectType($api, $owner, $repository, $rootFiles);
             $branch = trim((string) ($data['branch'] ?? '')) ?: (string) ($repoData['default_branch'] ?? 'main');
 
@@ -135,7 +197,7 @@ class DeploymentController
                 'deploy_path' => trim($data['deploy_path'], '/'),
                 'ci_cd_enabled' => $request->boolean('ci_cd_enabled'),
                 'run_migrations' => $request->boolean('run_migrations'),
-                'github_token' => $token !== '' ? $token : null,
+                'github_token' => null,
                 'status' => 'connected',
             ]);
 
@@ -146,52 +208,37 @@ class DeploymentController
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput($request->except('github_token'))
-                ->withErrors(['deployment' => 'Could not inspect this GitHub repository. Confirm its URL, token permissions and GitHub availability.']);
+            return back()->withInput()->withErrors([
+                'deployment' => $exception instanceof RuntimeException
+                    ? $exception->getMessage()
+                    : 'Could not inspect this GitHub repository. Check your GitHub connection and repository access.',
+            ]);
         }
     }
 
-    public function createRepository(Request $request)
+    public function createRepository(Request $request, GithubUserTokenService $tokens)
     {
         $data = $request->validate([
             'hosting_id' => ['required', 'integer'],
             'repository_name' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_.-]+$/'],
-            'github_username' => ['required', 'string', 'max:39', 'regex:/^[A-Za-z0-9-]+$/'],
             'branch' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'deploy_path' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'ci_cd_enabled' => ['nullable', 'boolean'],
             'run_migrations' => ['nullable', 'boolean'],
         ]);
 
-        if (preg_match('/(^|\/)\.\.?($|\/)/', $data['deploy_path']) || str_contains($data['deploy_path'], '\\')) {
-            throw ValidationException::withMessages([
-                'deploy_path' => 'Choose a relative directory without dot segments or backslashes.',
-            ]);
+        $this->validateDeployPath($data['deploy_path']);
+        $hosting = $this->ownedActiveHosting($data['hosting_id']);
+        $connection = GithubConnection::where('user_id', Auth::id())->first();
+
+        if (!$connection) {
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['github' => 'Connect your GitHub account before creating a repository.']);
         }
 
-        $hosting = Hosting::query()->findOrFail($data['hosting_id']);
-        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
-        abort_unless(
-            strtolower((string) $hosting->status) === 'active'
-            && filled($hosting->username)
-            && filled($hosting->server_hostname),
-            403,
-            'Choose an active hosting account with a configured cPanel username and server.'
-        );
-
-        $owner = trim((string) config('services.github_deployment.owner'));
-        $token = trim((string) config('services.github_deployment.token'));
-
-        if ($owner === '' || $token === '') {
-            return back()->withInput()->withErrors([
-                'deployment' => 'Vesselhost GitHub repository creation is not configured yet. Please connect an existing repository or contact support.',
-            ]);
-        }
-
-        $api = Http::acceptJson()->withToken($token)->timeout(30);
-        $repositoryName = $data['repository_name'];
-        $creationPrompt = [
-            'repository_name' => $repositoryName,
+        $prompt = [
+            'repository_name' => $data['repository_name'],
+            'repository_owner' => $connection->github_login,
             'hosting_id' => $hosting->id,
             'branch' => $data['branch'] ?? '',
             'deploy_path' => $data['deploy_path'],
@@ -200,103 +247,69 @@ class DeploymentController
         ];
 
         try {
-            // Verify the supplied GitHub handle before creating anything.
-            $customerGithubUser = $api->get("https://api.github.com/users/{$data['github_username']}");
-            if ($customerGithubUser->status() === 404) {
-                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)
-                    ->withErrors(['github_username' => 'That GitHub username could not be found. Check the spelling; no repository was created.']);
+            $token = $tokens->accessToken($connection);
+            $api = Http::acceptJson()->withToken($token)->timeout(30);
+            $profileResponse = $api->get('https://api.github.com/user');
+            $profileResponse->throw();
+            $profile = $profileResponse->json();
+
+            if (strcasecmp((string) $profile['login'], (string) $connection->github_login) !== 0) {
+                throw new RuntimeException('The connected GitHub identity changed. Reconnect your account before creating a repository.');
             }
-            $customerGithubUser->throw();
 
-            $ownerResponse = $api->get("https://api.github.com/users/{$owner}");
-            $ownerResponse->throw();
-            $ownerType = (string) $ownerResponse->json('type');
-
-            if ($ownerType === 'Organization') {
-                $createResponse = $api->post("https://api.github.com/orgs/{$owner}/repos", [
-                    'name' => $repositoryName,
-                    'private' => true,
-                    'auto_init' => true,
-                    'description' => 'Private application repository provisioned by Vesselhost.',
-                ]);
-            } else {
-                $authenticatedUser = $api->get('https://api.github.com/user');
-                $authenticatedUser->throw();
-
-                if (strcasecmp((string) $authenticatedUser->json('login'), $owner) !== 0) {
-                    throw new RuntimeException('The configured GitHub token does not belong to the configured Vesselhost repository owner.');
-                }
-
-                $createResponse = $api->post('https://api.github.com/user/repos', [
-                    'name' => $repositoryName,
-                    'private' => true,
-                    'auto_init' => true,
-                    'description' => 'Private application repository provisioned by Vesselhost.',
-                ]);
-            }
+            // GitHub creates the repository directly in the authenticated customer's account.
+            $createResponse = $api->post('https://api.github.com/user/repos', [
+                'name' => $data['repository_name'],
+                'private' => true,
+                'auto_init' => true,
+                'description' => 'Application repository created by its owner through Vesselhost.',
+            ]);
 
             if ($createResponse->status() === 422) {
-                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)
-                    ->withErrors(['repository_name' => 'That repository name is already in use under the Vesselhost GitHub account. Connect the existing repository instead or choose another name.']);
+                return back()->withInput()->with('repo_creation_prompt', $prompt)
+                    ->withErrors(['repository_name' => 'That repository name is already in use in your GitHub account. Connect the existing repository instead or choose another name.']);
+            }
+
+            if ($createResponse->status() === 403) {
+                throw new RuntimeException('GitHub did not grant repository-creation permission to this app. Review the GitHub App permissions and reconnect.');
             }
 
             $createResponse->throw();
             $repositoryData = $createResponse->json();
-            $repositoryOwner = (string) data_get($repositoryData, 'owner.login', $owner);
-            $fullName = $repositoryOwner . '/' . $repositoryName;
-
-            // Invite the customer's GitHub account with push access. The customer
-            // must accept GitHub's invitation before they can push to this repo.
-            $inviteResponse = $api->put(
-                "https://api.github.com/repos/{$repositoryOwner}/{$repositoryName}/collaborators/{$data['github_username']}",
-                ['permission' => 'push']
-            );
-
-            if (!in_array($inviteResponse->status(), [201, 204], true)) {
-                report(new RuntimeException('GitHub repository was created, but collaborator invitation failed: ' . $inviteResponse->body()));
-
-                return back()->withInput()->with('repo_creation_prompt', $creationPrompt)->withErrors([
-                    'deployment' => 'The private repository was created, but GitHub could not invite that username. The repository has not been connected to your hosting yet. Check the username and Vesselhost token collaborator permissions, then retry or contact support.',
-                ]);
-            }
-
+            $owner = (string) data_get($repositoryData, 'owner.login', $connection->github_login);
+            $repository = (string) $repositoryData['name'];
+            $fullName = $owner . '/' . $repository;
             $rootFilesResponse = $api->get("https://api.github.com/repos/{$fullName}/contents");
             $rootFilesResponse->throw();
-            $rootFiles = collect($rootFilesResponse->json())
-                ->pluck('name')
-                ->filter()
-                ->map(fn ($name) => strtolower($name))
-                ->all();
-
+            $rootFiles = collect($rootFilesResponse->json())->pluck('name')->filter()
+                ->map(fn ($name) => strtolower($name))->all();
             $branch = trim((string) ($data['branch'] ?? '')) ?: (string) data_get($repositoryData, 'default_branch', 'main');
-            $projectType = $this->detectProjectType($api, $repositoryOwner, $repositoryName, $rootFiles);
+            $projectType = $this->detectProjectType($api, $owner, $repository, $rootFiles);
 
             DeploymentProject::create([
                 'user_id' => Auth::id(),
                 'hosting_id' => $hosting->id,
-                'repository_url' => "https://github.com/{$repositoryOwner}/{$repositoryName}.git",
-                'repository_owner' => $repositoryOwner,
-                'repository_name' => $repositoryName,
+                'repository_url' => "https://github.com/{$fullName}.git",
+                'repository_owner' => $owner,
+                'repository_name' => $repository,
                 'branch' => $branch,
                 'project_type' => $projectType,
                 'deploy_path' => trim($data['deploy_path'], '/'),
                 'ci_cd_enabled' => (bool) ($data['ci_cd_enabled'] ?? false),
                 'run_migrations' => (bool) ($data['run_migrations'] ?? false),
-                'github_token' => $token,
+                'github_token' => null,
                 'status' => 'connected',
             ]);
 
-            return redirect()->route('dashboard.deployment')->with(
-                'status',
-                "Private repository {$fullName} was created. A push-access invitation was sent to @{$data['github_username']}. They must accept it on GitHub before pushing code."
-            );
-        } catch (ValidationException $exception) {
-            throw $exception;
+            return redirect()->route('dashboard.deployment')
+                ->with('status', "Private repository {$fullName} was created in your GitHub account. You remain its owner.");
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('repo_creation_prompt', $creationPrompt)->withErrors([
-                'deployment' => 'Vesselhost could not complete repository creation. Check the configured GitHub owner, token permissions and repository availability.',
+            return back()->withInput()->with('repo_creation_prompt', $prompt)->withErrors([
+                'deployment' => $exception instanceof RuntimeException
+                    ? $exception->getMessage()
+                    : 'GitHub repository creation failed. Check the GitHub App permissions and try again.',
             ]);
         }
     }
@@ -315,6 +328,30 @@ class DeploymentController
 
             return redirect()->route('dashboard.deployment')
                 ->withErrors(['deployment' => 'SSH key setup failed: ' . $exception->getMessage()]);
+        }
+    }
+
+    private function ownedActiveHosting(int|string $hostingId): Hosting
+    {
+        $hosting = Hosting::query()->findOrFail($hostingId);
+        abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
+        abort_unless(
+            strtolower((string) $hosting->status) === 'active'
+            && filled($hosting->username)
+            && filled($hosting->server_hostname),
+            403,
+            'Choose an active hosting account with a configured cPanel username and server.'
+        );
+
+        return $hosting;
+    }
+
+    private function validateDeployPath(string $path): void
+    {
+        if (preg_match('/(^|\/)\.\.?($|\/)/', $path) || str_contains($path, '\\')) {
+            throw ValidationException::withMessages([
+                'deploy_path' => 'Choose a relative directory without dot segments or backslashes.',
+            ]);
         }
     }
 
