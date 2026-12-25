@@ -74,6 +74,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::delete('/hosting/{hosting}/databases',[HostingServiceController::class,'destroyDatabase'])->whereNumber('hosting')->name('hosting.databases.destroy');
     Route::get('/hosting/{hosting}/phpmyadmin',[HostingServiceController::class,'phpMyAdmin'])->whereNumber('hosting')->name('hosting.phpmyadmin');
 
+    Route::get('/support',[HostingTicketController::class,'index'])->name('support');
     Route::get('/orders',[OrderController::class,'index'])->name('orders');
     Route::get('/orders/{order}',[OrderController::class,'show'])->name('orders.show');
 
@@ -86,6 +87,8 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/customers',[AdminController::class,'customers'])->name('customers');
+    Route::get('/support',[AdminController::class,'supportTickets'])->name('support');
+    Route::patch('/support/{ticket}',[AdminController::class,'updateSupportTicket'])->name('support.update');
     Route::get('/orders',[AdminController::class,'orders'])->name('orders');
     Route::post('/orders/{order}/mark-paid-offline',[AdminController::class,'markOrderPaidOffline'])->name('orders.mark-paid-offline');
     Route::post('/orders/{order}/retry-provisioning',[AdminController::class,'retryOrderProvisioning'])->name('orders.retry-provisioning');
