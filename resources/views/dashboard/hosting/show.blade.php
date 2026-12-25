@@ -81,7 +81,7 @@
                                 <i class="bi bi-hdd fs-5 text-vh"></i>
                             </div>
                             @if($diskAvailable)
-                                <div class="h4 fw-bold mb-1">{{ $this->formatStorageBytes($diskUsedBytes) }}</div>
+                                <div class="h4 fw-bold mb-1">{{ $diskUsedFormatted }}</div>
                                 <div class="small text-secondary mb-3">Used storage</div>
                                 @if($diskUnlimited)
                                     <div class="progress mb-2" style="height:10px;"><div class="progress-bar bg-primary" role="progressbar" style="width:100%"></div></div>
@@ -92,9 +92,9 @@
                                     </div>
                                     <div class="d-flex justify-content-between gap-2 small">
                                         <span class="text-secondary">Used: {{ $diskUsedPercent }}%</span>
-                                        <span class="text-success">Left: {{ $this->formatStorageBytes($diskRemainingBytes) }}</span>
+                                        <span class="text-success">Left: {{ $diskRemainingFormatted }}</span>
                                     </div>
-                                    <div class="small text-secondary mt-2">Total: {{ $this->formatStorageBytes($diskLimitBytes) }}</div>
+                                    <div class="small text-secondary mt-2">Total: {{ $diskLimitFormatted }}</div>
                                 @endif
                             @else
                                 <div class="small text-secondary">Disk usage or quota is not reported by the server.</div>
@@ -110,7 +110,7 @@
                             @if($bandwidthUsageError)
                                 <div class="small text-secondary">{{ $bandwidthUsageError }}</div>
                             @elseif($bandwidthUsedBytes !== null)
-                                <div class="h4 fw-bold mb-1">{{ $this->formatStorageBytes($bandwidthUsedBytes) }}</div>
+                                <div class="h4 fw-bold mb-1">{{ $bandwidthUsedFormatted }}</div>
                                 <div class="small text-secondary mb-3">Used this month</div>
                                 @if($bandwidthUnlimited)
                                     <div class="progress mb-2" style="height:10px;"><div class="progress-bar bg-info" role="progressbar" style="width:100%"></div></div>
@@ -121,9 +121,9 @@
                                     </div>
                                     <div class="d-flex justify-content-between gap-2 small">
                                         <span class="text-secondary">Used: {{ $bandwidthUsedPercent }}%</span>
-                                        <span class="text-success">Left: {{ $this->formatStorageBytes($bandwidthRemainingBytes) }}</span>
+                                        <span class="text-success">Left: {{ $bandwidthRemainingFormatted }}</span>
                                     </div>
-                                    <div class="small text-secondary mt-2">Monthly limit: {{ $this->formatStorageBytes($bandwidthLimitBytes) }}</div>
+                                    <div class="small text-secondary mt-2">Monthly limit: {{ $bandwidthLimitFormatted }}</div>
                                 @else
                                     <div class="small text-secondary">Monthly bandwidth quota is not reported by the server.</div>
                                 @endif
