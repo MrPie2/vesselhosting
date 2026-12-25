@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DeploymentProject;
-use App\Models\Hosting;
+use App\Models\Hosting;\nuse App\Services\DeploymentSshKeyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -139,6 +139,23 @@ class DeploymentController
 
             return back()->withInput($request->except('github_token'))
                 ->withErrors(['deployment' => 'Could not inspect this GitHub repository. Confirm its URL, token permissions and GitHub availability.']);
+        }
+    }
+
+    public function prepareSsh(Request $request, DeploymentProject $project, DeploymentSshKeyService $sshKeys)
+    {
+        abort_unless((string) $project->user_id === (string) Auth::id(), 404);
+
+        try {
+            $sshKeys->provision($project);
+
+            return redirect()->route('dashboard.deployment')
+                ->with('status', 'A dedicated SSH key was generated and authorized for this cPanel account. The deployment executor is the next step.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('dashboard.deployment')
+                ->withErrors(['deployment' => 'SSH key setup failed: ' . $exception->getMessage()]);
         }
     }
 
