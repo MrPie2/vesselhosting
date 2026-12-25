@@ -171,7 +171,7 @@ class HostingServiceController
             $payload = $service->request($hosting, 'create_user_session', [
                 'user' => strtolower((string) $hosting->username),
                 'service' => 'cpaneld',
-                'app' => 'phpMyAdmin',
+                'goto_app' => 'phpMyAdmin',
             ]);
 
             $url = (string) data_get($payload, 'data.url', '');
