@@ -19,12 +19,12 @@
     @forelse($notifications as $notification)
         @php($data = $notification->data)
         @php($notificationTitle = strtolower((string) ($data['title'] ?? '')))
+        @php($notificationMessage = strtolower((string) ($data['message'] ?? '')))
         @php($notificationUrl = (string) ($data['url'] ?? ''))
-        @php($isSuspensionRequest = $isAdmin && (
-            ($data['type'] ?? '') === 'suspension_request'
-            || str_contains($notificationTitle, 'suspension')
-            || str_contains($notificationUrl, 'focus_hosting=')
-        ))
+        @php($isSuspensionRequest = ($data['type'] ?? '') === 'suspension_request'
+            || str_contains($notificationTitle, 'suspend')
+            || str_contains($notificationMessage, 'suspend')
+            || str_contains($notificationUrl, 'focus_hosting='))
         <div class="d-flex gap-3 border-bottom py-3 {{ $notification->read_at ? '' : 'bg-light rounded-3 px-3' }}">
             <span class="rounded-circle d-grid place-items-center flex-shrink-0" style="width:42px;height:42px;background:#f5f0ff;color:#6f42c1"><i class="bi bi-bell"></i></span>
             <div class="flex-grow-1 min-width-0">
