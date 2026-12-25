@@ -200,6 +200,7 @@ class DeploymentController
 
             $repoResponse->throw();
             $repoData = $repoResponse->json();
+            $this->ensureInstallationRepositoryAccess($api, $connection, (int) $repoData['id']);
             $contentsResponse = $api->get("https://api.github.com/repos/{$owner}/{$repository}/contents");
             $contentsResponse->throw();
 
@@ -298,6 +299,7 @@ class DeploymentController
 
             $createResponse->throw();
             $repositoryData = $createResponse->json();
+            $this->ensureInstallationRepositoryAccess($api, $connection, (int) $repositoryData['id']);
             $owner = (string) data_get($repositoryData, 'owner.login', $connection->github_login);
             $repository = (string) $repositoryData['name'];
             $fullName = $owner . '/' . $repository;
@@ -350,6 +352,34 @@ class DeploymentController
 
             return redirect()->route('dashboard.deployment')
                 ->withErrors(['deployment' => 'SSH key setup failed: ' . $exception->getMessage()]);
+        }
+    }
+
+    private function ensureInstallationRepositoryAccess($api, GithubConnection $connection, int $repositoryId): void
+    {
+        if (!$connection->installation_id) {
+            throw new RuntimeException('Your GitHub App installation is missing. Reconnect your GitHub account.');
+        }
+
+        $installationsResponse = $api->get('https://api.github.com/user/installations');
+        $installationsResponse->throw();
+        $installation = collect($installationsResponse->json('installations', []))
+            ->first(fn ($item) => (int) ($item['id'] ?? 0) === (int) $connection->installation_id);
+
+        if (!$installation) {
+            throw new RuntimeException('Vesselhost no longer has an active GitHub App installation on this account. Reinstall the app and reconnect.');
+        }
+
+        if (($installation['repository_selection'] ?? null) === 'all') {
+            return;
+        }
+
+        $addResponse = $api->put(
+            "https://api.github.com/user/installations/{$connection->installation_id}/repositories/{$repositoryId}"
+        );
+
+        if (!in_array($addResponse->status(), [204, 304], true)) {
+            throw new RuntimeException('GitHub connected your account, but this repository could not be added to the app installation. Grant the GitHub App "GitHub App installation repository access: Read and write" permission, then reconnect.');
         }
     }
 
