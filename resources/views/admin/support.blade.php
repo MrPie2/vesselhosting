@@ -3,9 +3,19 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1">Support tickets</h2>
-        <p class="text-secondary mb-0">Review customer requests and manage their progress.</p>
+        <p class="text-secondary mb-0">Review customer requests, respond to conversations and manage ticket progress.</p>
     </div>
 </div>
+
+@if(session('status'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ session('status') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+@if($errors->any())
+    <div class="alert alert-danger">{{ $errors->first() }}</div>
+@endif
 
 <div class="row g-3 mb-4">
     @foreach([
@@ -34,19 +44,54 @@
             <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
                 <div>
                     <div class="fw-bold">{{ $ticket->subject }}</div>
-                    <div class="small text-secondary">
-                        {{ $ticket->user?->name ?: 'Customer' }} · {{ $ticket->user?->email }}
-                    </div>
+                    <div class="small text-secondary">{{ $ticket->user?->name ?: 'Customer' }} · {{ $ticket->user?->email }}</div>
                 </div>
                 <div class="small text-secondary">{{ $ticket->created_at?->format('M d, Y · g:i A') }}</div>
             </div>
-            <div class="small mb-2">
+            <div class="small mb-3">
                 <span class="text-secondary">Type:</span> {{ ucfirst($ticket->type) }}
                 <span class="mx-2 text-secondary">|</span>
                 <span class="text-secondary">Hosting:</span> {{ $ticket->hosting?->domain ?: 'Hosting account unavailable' }}
             </div>
-            <div class="bg-light rounded-3 p-3 mb-3" style="white-space:pre-wrap">{{ $ticket->message }}</div>
-            <form method="POST" action="{{ route('admin.support.update', $ticket) }}" class="d-flex flex-wrap align-items-center gap-2">
+
+            <div class="small fw-semibold text-secondary mb-2">Conversation</div>
+            <div class="bg-light rounded-3 p-3 mb-2">
+                <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                    <span class="small fw-semibold">{{ $ticket->user?->name ?: 'Customer' }} · Original request</span>
+                    <span class="small text-secondary">{{ $ticket->created_at?->format('M d, Y · g:i A') }}</span>
+                </div>
+                <div style="white-space:pre-wrap">{{ $ticket->message }}</div>
+            </div>
+            @foreach($ticket->messages as $reply)
+                <div class="rounded-3 p-3 mb-2 {{ $reply->sender_role === 'admin' ? 'border border-primary-subtle' : 'bg-light' }}">
+                    <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                        <span class="small fw-semibold">
+                            @if($reply->sender_role === 'admin')
+                                Vesselhost Support{{ $reply->sender?->name ? ' · '.$reply->sender->name : '' }}
+                            @else
+                                {{ $reply->sender?->name ?: 'Customer' }}
+                            @endif
+                        </span>
+                        <span class="small text-secondary">{{ $reply->created_at?->format('M d, Y · g:i A') }}</span>
+                    </div>
+                    <div style="white-space:pre-wrap">{{ $reply->message }}</div>
+                </div>
+            @endforeach
+
+            @if($ticket->status !== 'closed')
+                <form method="POST" action="{{ route('admin.support.reply', $ticket) }}" class="mt-3">
+                    @csrf
+                    <label class="form-label small fw-semibold" for="admin-reply-{{ $ticket->id }}">Reply to customer</label>
+                    <textarea id="admin-reply-{{ $ticket->id }}" name="message" class="form-control mb-2" rows="3" minlength="2" maxlength="5000" placeholder="Write your response..." required></textarea>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-vh btn-sm"><i class="bi bi-send me-1"></i> Send reply</button>
+                    </div>
+                </form>
+            @else
+                <div class="small text-secondary mt-3"><i class="bi bi-lock me-1"></i> This ticket is closed. Reopen it to continue the conversation.</div>
+            @endif
+
+            <form method="POST" action="{{ route('admin.support.update', $ticket) }}" class="d-flex flex-wrap align-items-center gap-2 border-top pt-3 mt-3">
                 @csrf
                 @method('PATCH')
                 <label class="small fw-semibold" for="ticket-status-{{ $ticket->id }}">Ticket status</label>
@@ -55,7 +100,7 @@
                         <option value="{{ $value }}" @selected($ticket->status === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <button class="btn btn-sm btn-vh">Update status</button>
+                <button class="btn btn-sm btn-outline-dark">Update status</button>
             </form>
         </div>
     @empty
