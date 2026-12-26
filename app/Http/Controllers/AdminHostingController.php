@@ -56,6 +56,67 @@ class AdminHostingController
         return back()->with('status', 'Primary domain changed successfully in WHM and Vesselhost.');
     }
 
+    public function transfer(Request $request, Hosting $hosting)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'exists:users,email'],
+        ]);
+
+        $newOwner = User::where('email', $data['email'])->firstOrFail();
+
+        if ((string) $newOwner->id === (string) $hosting->user_id) {
+            throw ValidationException::withMessages([
+                'email' => 'This hosting account already belongs to that customer.',
+            ]);
+        }
+
+        try {
+            DB::transaction(function () use ($hosting, $newOwner) {
+                $lockedHosting = Hosting::whereKey($hosting->id)->lockForUpdate()->firstOrFail();
+                $previousOwnerId = (string) $lockedHosting->user_id;
+
+                if ($previousOwnerId === (string) $newOwner->id) {
+                    throw ValidationException::withMessages([
+                        'email' => 'This hosting account already belongs to that customer.',
+                    ]);
+                }
+
+                $domain = null;
+                if ($lockedHosting->domain_id) {
+                    $domain = Domain::whereKey($lockedHosting->domain_id)->lockForUpdate()->first();
+                }
+
+                if (!$domain && $lockedHosting->domain) {
+                    $domain = Domain::where('user_id', $previousOwnerId)
+                        ->where('domain', $lockedHosting->domain)
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                if ($domain && (string) $domain->user_id !== $previousOwnerId) {
+                    throw ValidationException::withMessages([
+                        'email' => 'The linked domain is not owned by the current hosting customer. Resolve the domain ownership mismatch before transferring this account.',
+                    ]);
+                }
+
+                if ($domain) {
+                    $domain->update(['user_id' => $newOwner->id]);
+                }
+
+                $lockedHosting->update(['user_id' => $newOwner->id]);
+            });
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            report($e);
+            return back()->withErrors([
+                'hosting_transfer' => 'The hosting account could not be transferred. No ownership changes were saved.',
+            ]);
+        }
+
+        return back()->with('status', 'Hosting account' . ($hosting->domain ? ' and linked domain' : '') . ' transferred to ' . $newOwner->email . '.');
+    }
+
     public function suspend(Request $request, Hosting $hosting)
     {
         $data = $request->validate([
