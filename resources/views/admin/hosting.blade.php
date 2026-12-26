@@ -109,6 +109,26 @@
                                 <div class="form-text">Changes the primary domain on the cPanel account.</div>
                             </form>
 
+                            <form method="POST" action="{{ route('admin.hosting.transfer', $account) }}" class="border border-warning rounded-3 p-3 mb-3">
+                                @csrf
+                                <label class="form-label fw-semibold">Transfer hosting to another customer</label>
+                                <label class="form-label small" for="hosting-transfer-email-{{ $account->id }}">Destination customer's Vesselhost email</label>
+                                <div class="input-group">
+                                    <input
+                                        id="hosting-transfer-email-{{ $account->id }}"
+                                        class="form-control"
+                                        type="email"
+                                        name="email"
+                                        required
+                                        maxlength="255"
+                                        placeholder="customer@example.com"
+                                        autocomplete="off"
+                                    >
+                                    <button class="btn btn-outline-warning" type="submit" onclick="return confirm('Transfer this hosting account and its linked domain ownership to the customer with this email address? The cPanel account itself will remain on the same server.')">Transfer</button>
+                                </div>
+                                <div class="form-text">Moves the hosting account and its linked Vesselhost domain record to the destination customer's dashboard. cPanel configuration, server and registrar contact details are unchanged. Existing orders and invoices remain with the original customer.</div>
+                            </form>
+
                             @if($isSuspended)
                                 <form method="POST" action="{{ route('admin.hosting.unsuspend', $account) }}" class="border rounded-3 p-3 mb-3">
                                     @csrf
