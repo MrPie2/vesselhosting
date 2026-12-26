@@ -140,6 +140,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::post('/domains/{domain}/mark-external',[AdminController::class,'markDomainExternal'])->name('domains.mark-external');
     Route::get('/hosting',[AdminController::class,'hosting'])->name('hosting');
     Route::post('/hosting/{hosting}/primary-domain',[AdminHostingController::class,'changePrimaryDomain'])->name('hosting.primary-domain');
+    Route::post('/hosting/{hosting}/transfer',[AdminHostingController::class,'transfer'])->whereNumber('hosting')->name('hosting.transfer');
     Route::post('/hosting/{hosting}/suspend',[AdminHostingController::class,'suspend'])->name('hosting.suspend');
     Route::post('/hosting/{hosting}/unsuspend',[AdminHostingController::class,'unsuspend'])->name('hosting.unsuspend');
     Route::delete('/hosting/{hosting}/terminate',[AdminHostingController::class,'terminate'])->name('hosting.terminate');
