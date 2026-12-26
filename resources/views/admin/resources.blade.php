@@ -1,5 +1,6 @@
 @extends('layouts.dashboard')
 @section('content')
+@if($errors->any())<div class="alert alert-danger rounded-3"><div class="fw-semibold mb-1">The upload could not be completed.</div><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div><h2 class="fw-bold mb-1">Resources</h2><p class="text-secondary mb-0">A central library for images, videos, documents and reusable platform media.</p></div>
     <button class="btn btn-vh" data-bs-toggle="modal" data-bs-target="#uploadResourceModal"><i class="bi bi-cloud-arrow-up me-1"></i> Upload resources</button>
