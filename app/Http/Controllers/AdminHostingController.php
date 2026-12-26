@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Domain;
 use App\Models\Hosting;
+use App\Models\User;
 use App\Services\ResellerClubDomainService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
