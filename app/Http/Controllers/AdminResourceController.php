@@ -31,7 +31,7 @@ class AdminResourceController
     {
         $data = $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:20'],
-            'files.*' => ['required', 'file', 'max:102400', 'mimes:jpg,jpeg,png,gif,webp,avif,svg,mp4,mov,webm,m4v,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip'],
+            'files.*' => ['required', 'file', 'max:102400', 'mimes:jpg,jpeg,png,gif,webp,avif,mp4,mov,webm,m4v,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip'],
             'name' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'alt_text' => ['nullable', 'string', 'max:500'],
