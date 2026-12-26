@@ -26,6 +26,7 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ResellerClubController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\AdminResourceController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -150,6 +151,10 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::get('/hosting/{hosting}/account-info',[AdminHostingController::class,'accountInfo'])->name('hosting.account-info');
     Route::get('/plans',[AdminController::class,'plans'])->name('plans');
     Route::patch('/plans/{plan}',[AdminController::class,'updatePlan'])->name('plans.update');
+    Route::get('/resources',[AdminResourceController::class,'index'])->name('resources');
+    Route::post('/resources',[AdminResourceController::class,'store'])->name('resources.store');
+    Route::patch('/resources/{resource}',[AdminResourceController::class,'update'])->whereNumber('resource')->name('resources.update');
+    Route::delete('/resources/{resource}',[AdminResourceController::class,'destroy'])->whereNumber('resource')->name('resources.destroy');
     Route::get('/domain-prices',[AdminController::class,'domainPrices'])->name('domain-prices');
     Route::post('/domain-prices',[AdminController::class,'storeDomainPrice'])->name('domain-prices.store');
     Route::patch('/domain-prices/{domainPrice}',[AdminController::class,'updateDomainPrice'])->name('domain-prices.update');
