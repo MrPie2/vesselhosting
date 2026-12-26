@@ -71,8 +71,10 @@ class AdminHostingController
             ]);
         }
 
+        $domainTransferred = false;
+
         try {
-            DB::transaction(function () use ($hosting, $newOwner) {
+            DB::transaction(function () use ($hosting, $newOwner, &$domainTransferred) {
                 $lockedHosting = Hosting::whereKey($hosting->id)->lockForUpdate()->firstOrFail();
                 $previousOwnerId = (string) $lockedHosting->user_id;
 
@@ -102,6 +104,7 @@ class AdminHostingController
 
                 if ($domain) {
                     $domain->update(['user_id' => $newOwner->id]);
+                    $domainTransferred = true;
                 }
 
                 $lockedHosting->update(['user_id' => $newOwner->id]);
@@ -115,7 +118,7 @@ class AdminHostingController
             ]);
         }
 
-        return back()->with('status', 'Hosting account' . ($hosting->domain ? ' and linked domain' : '') . ' transferred to ' . $newOwner->email . '.');
+        return back()->with('status', 'Hosting account' . ($domainTransferred ? ' and linked domain' : '') . ' transferred to ' . $newOwner->email . '.');
     }
 
     public function suspend(Request $request, Hosting $hosting)
