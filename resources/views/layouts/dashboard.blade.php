@@ -26,6 +26,7 @@
 <a class="{{ request()->routeIs('admin.broadcasts*')?'active':'' }}" href="{{ route('admin.broadcasts') }}"><i class="bi bi-megaphone"></i> Notifications & Broadcasts</a>
 <a class="{{ request()->routeIs('admin.plans*')?'active':'' }}" href="{{ route('admin.plans') }}"><i class="bi bi-box-seam"></i> Hosting Plans</a>
 <a class="{{ request()->routeIs('admin.domain-prices*')?'active':'' }}" href="{{ route('admin.domain-prices') }}"><i class="bi bi-tags"></i> Domain Pricing</a>
+<a class="{{ request()->routeIs('admin.resources*')?'active':'' }}" href="{{ route('admin.resources') }}"><i class="bi bi-images"></i> Resources</a>
 
 @else
 <div class="small text-uppercase opacity-50 px-2 mb-2">Workspace</div>
