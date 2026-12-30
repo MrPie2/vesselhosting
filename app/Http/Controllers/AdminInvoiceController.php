@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AdminInvoiceController
 {
@@ -133,7 +134,9 @@ class AdminInvoiceController
     ): Order {
         return DB::transaction(function () use ($customer, $currency, $amount, $itemType, $description, $reference, $period, $meta) {
             $order = $customer->orders()->create([
-                'number' => 'VH-' . strtoupper(str()->random(10)),
+                // Orders use UUID primary keys; generate one for admin-created renewal invoices too.
+                'id' => (string) Str::uuid(),
+                'number' => 'VH-' . strtoupper(Str::random(10)),
                 'status' => 'pending',
                 'provisioning_status' => 'not_started',
                 'currency' => $currency,
