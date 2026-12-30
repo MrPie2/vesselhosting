@@ -60,7 +60,7 @@ class PlatformActivityObserver
             $category = match ($type) {
                 'Order' => 'billing',
                 'Hosting', 'Domain' => 'provisioning',
-                'SupportTicket' => 'support',
+                'SupportTicket', 'SupportTicketMessage' => 'support',
                 'Deployment', 'DeploymentProject' => 'deployment',
                 'User' => 'customers',
                 default => 'platform',
@@ -68,7 +68,7 @@ class PlatformActivityObserver
 
             $actorId = Auth::id()
                 ?? $model->getAttribute('user_id')
-                ?? ($type === 'Deployment' ? $model->project?->user_id : null);
+                ?? $model->getAttribute('sender_id')\n                ?? ($type === 'Deployment' ? $model->project?->user_id : null);
 
             ActivityLog::create([
                 'user_id' => $actorId,
