@@ -68,7 +68,7 @@ class ActivityLogger
 
     private function safeText(string $value, int $limit = 2000): string
     {
-        $value = preg_replace('/(password|token|secret|api[-_]?key|authorization|client_secret)\s*[:=]\s*[^&\s,;]+/i', '$1=[redacted]', $value);
+        $value = preg_replace('/(password|token|secret|api[-_]?key|authorization|client_secret|access_token|refresh_token)\s*[:=]\s*[^&\s,;]+/i', '$1=[redacted]', $value);
         $value = preg_replace('/Bearer\s+[A-Za-z0-9._~+\/=-]+/i', 'Bearer [redacted]', $value);
 
         return mb_substr($value, 0, $limit);
