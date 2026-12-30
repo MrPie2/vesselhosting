@@ -344,6 +344,7 @@ class DeploymentController
 
         try {
             $sshKeys->provision($project);
+            app(\App\Services\ActivityLogger::class)->log('deployment.ssh_key.prepared', 'deployment', 'Dedicated deployment SSH key prepared for ' . $project->repository_owner . '/' . $project->repository_name . '.', $project, 'success', ['repository' => $project->repository_owner . '/' . $project->repository_name, 'hosting_id' => $project->hosting_id], $project->user_id);
 
             return redirect()->route('dashboard.deployment')
                 ->with('status', 'A dedicated SSH key was generated and authorized for this cPanel account. The deployment executor is the next step.');
