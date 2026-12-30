@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Order::observe(PlatformActivityObserver::class);
+        Hosting::observe(PlatformActivityObserver::class);
+        Domain::observe(PlatformActivityObserver::class);
+        SupportTicket::observe(PlatformActivityObserver::class);
     }
 }
