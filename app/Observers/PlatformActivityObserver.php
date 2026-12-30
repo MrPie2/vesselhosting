@@ -53,6 +53,8 @@ class PlatformActivityObserver
             $type = class_basename($model);
             $identifier = $model->getAttribute('number')
                 ?? $model->getAttribute('domain')
+                ?? $model->getAttribute('name')
+                ?? $model->getAttribute('email')
                 ?? $model->getAttribute('repository_name')
                 ?? $model->getAttribute('subject')
                 ?? ('#' . $model->getKey());
@@ -61,6 +63,11 @@ class PlatformActivityObserver
                 'Order' => 'billing',
                 'Hosting', 'Domain' => 'provisioning',
                 'SupportTicket', 'SupportTicketMessage' => 'support',
+                'DnsRecord' => 'domains',
+                'OrderItem' => 'billing',
+                'ResourceAsset' => 'resources',
+                'Plan', 'HostingPlan', 'DomainPrice' => 'configuration',
+                'GithubConnection' => 'integrations',
                 'Deployment', 'DeploymentProject' => 'deployment',
                 'User' => 'customers',
                 default => 'platform',
