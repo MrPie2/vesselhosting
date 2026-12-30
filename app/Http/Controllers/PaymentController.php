@@ -66,6 +66,7 @@ class PaymentController
             'payment_reference' => $reference,
             'status' => 'pending',
         ]);
+        app(ActivityLogger::class)->log('payment.initialized', 'billing', 'Paystack payment initialized for order ' . $order->number . '.', $order, 'info', ['order_number' => $order->number, 'reference' => $reference, 'amount' => $order->total, 'currency' => $currency], $order->user_id);
 
         return response()->json([
             'status' => true,
