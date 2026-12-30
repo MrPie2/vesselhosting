@@ -38,6 +38,13 @@ class AppServiceProvider extends ServiceProvider
         User::observe(PlatformActivityObserver::class);
         Deployment::observe(PlatformActivityObserver::class);
         DeploymentProject::observe(PlatformActivityObserver::class);
+        DnsRecord::observe(PlatformActivityObserver::class);
+        OrderItem::observe(PlatformActivityObserver::class);
+        ResourceAsset::observe(PlatformActivityObserver::class);
+        Plan::observe(PlatformActivityObserver::class);
+        HostingPlan::observe(PlatformActivityObserver::class);
+        DomainPrice::observe(PlatformActivityObserver::class);
+        GithubConnection::observe(PlatformActivityObserver::class);
 
         Event::listen(Verified::class, function (Verified $event): void {
             app(ActivityLogger::class)->log(
