@@ -27,6 +27,7 @@ use App\Http\Controllers\ResellerClubController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\AdminResourceController;
+use App\Http\Controllers\AdminActivityController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -117,6 +118,7 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
+    Route::get('/activity',[AdminActivityController::class,'index'])->name('activity');
     Route::get('/customers',[AdminController::class,'customers'])->name('customers');
     Route::get('/customers/{customer}',[AdminCustomerController::class,'show'])->whereNumber('customer')->name('customers.show');
     Route::post('/hosting/{hosting}/renewal-invoice',[AdminInvoiceController::class,'hostingRenewal'])->name('hosting.renewal-invoice');
