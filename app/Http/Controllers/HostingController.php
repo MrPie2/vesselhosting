@@ -54,6 +54,7 @@ class HostingController
                 'The server returned an invalid cPanel login session URL.'
             );
 
+            app(ActivityLogger::class)->log('hosting.cpanel.login', 'hosting_services', 'Customer opened cPanel for ' . ($hosting->domain ?: $hosting->username) . '.', $hosting, 'info', ['username' => $hosting->username], $hosting->user_id);
             return redirect()->away($url);
         } catch (Throwable $exception) {
             report($exception);
