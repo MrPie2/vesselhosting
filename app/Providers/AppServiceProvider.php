@@ -29,6 +29,6 @@ class AppServiceProvider extends ServiceProvider
         Order::observe(PlatformActivityObserver::class);
         Hosting::observe(PlatformActivityObserver::class);
         Domain::observe(PlatformActivityObserver::class);
-        SupportTicket::observe(PlatformActivityObserver::class);
+        SupportTicket::observe(PlatformActivityObserver::class);\n        User::observe(PlatformActivityObserver::class);\n\n        Queue::failing(function (JobFailed $event): void {\n            $jobName = method_exists($event->job, 'resolveName')\n                ? $event->job->resolveName()\n                : $event->job->getName();\n\n            app(ActivityLogger::class)->logFailedJob(\n                $event->connectionName,\n                $jobName,\n                $event->exception\n            );\n        });
     }
 }
