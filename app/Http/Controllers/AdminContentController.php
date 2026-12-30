@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContentPost;
+use App\Models\ResourceAsset;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -73,9 +74,27 @@ class AdminContentController
         return redirect()->route('admin.content.edit', $post)->with('status', 'Content created. Sitemap URLs update automatically when content is published.');
     }
 
-    public function edit(ContentPost $post)
+    public function edit(Request $request, ContentPost $post)
     {
-        return view('admin.content.form', ['post' => $post, 'mode' => 'edit']);
+        $resourceSearch = trim((string) $request->query('resource_search', ''));
+        $resourceCategory = $request->query('resource_category', 'all');
+        $resources = ResourceAsset::query()
+            ->when(in_array($resourceCategory, ['image', 'video', 'document', 'other'], true), fn ($q) => $q->where('category', $resourceCategory))
+            ->when($resourceSearch !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('name', 'like', '%' . $resourceSearch . '%')
+                ->orWhere('original_name', 'like', '%' . $resourceSearch . '%')
+                ->orWhere('description', 'like', '%' . $resourceSearch . '%')))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.content.form', [
+            'post' => $post,
+            'mode' => 'edit',
+            'resources' => $resources,
+            'resourceSearch' => $resourceSearch,
+            'resourceCategory' => $resourceCategory,
+        ]);
     }
 
     public function update(Request $request, ContentPost $post, ActivityLogger $logger)
