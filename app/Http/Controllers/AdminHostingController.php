@@ -6,6 +6,7 @@ use App\Models\Domain;
 use App\Models\Hosting;
 use App\Models\User;
 use App\Services\ResellerClubDomainService;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -217,6 +218,7 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
+        app(ActivityLogger::class)->log('domain.nameservers.updated', 'provisioning', 'Nameservers updated for ' . $domain->domain . '.', $domain, 'success', ['nameservers' => array_values($data['nameservers'])], $hosting->user_id);
         return back()->with('status', 'Domain nameservers updated successfully at ResellerClub.');
     }
 
@@ -247,6 +249,7 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
+        app(ActivityLogger::class)->log('domain.glue.created', 'provisioning', 'Glue record registered for ' . $data['hostname'] . '.', $domain, 'success', ['hostname' => $data['hostname'], 'ip_count' => count($ips)], $hosting->user_id);
         return back()->with('status', 'Glue record registered successfully at the domain registry.');
     }
 
@@ -269,6 +272,7 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
+        app(ActivityLogger::class)->log('domain.glue.deleted', 'provisioning', 'Glue record IP removed for ' . $data['hostname'] . '.', $domain, 'warning', ['hostname' => $data['hostname'], 'ip' => $data['ip']], $hosting->user_id);
         return back()->with('status', 'Glue record IP address removed successfully.');
     }
 
@@ -364,6 +368,7 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
+        app(ActivityLogger::class)->log('domain.registrant.updated', 'provisioning', 'Registrant contact change submitted for ' . $domain->domain . '.', $domain, 'success', [], $hosting->user_id);
         return back()->with('status', 'New registrant contact submitted to ResellerClub. Check the registrar action status and any approval emails before treating the change as complete.');
     }
 
@@ -380,6 +385,7 @@ class AdminHostingController
             return $this->providerFailure($e);
         }
 
+        app(ActivityLogger::class)->log('domain.verification.resent', 'provisioning', 'Registrant verification email resend requested for ' . $domain->domain . '.', $domain, 'success', [], $hosting->user_id);
         return back()->with('status', 'Registrant verification email resend request accepted by ResellerClub.');
     }
 
