@@ -56,7 +56,7 @@ class AdminController
             'domains' => Domain::count(),
             'hosting' => Hosting::count(),
             'orders' => Order::latest()->take(8)->get(),
-            'activities' => ActivityLog::with('user')->latest()->take(15)->get(),
+            'activities' => ActivityLog::with('user')->latest()->take(20)->get(),
             'performanceMonthLabels' => $monthLabels,
             'monthlyOrderCounts' => $monthKeys->map(fn ($key) => (int) ($monthlyOrderCounts[$key] ?? 0))->values(),
             'monthlyInvoiceSeries' => $invoiceSeries,
