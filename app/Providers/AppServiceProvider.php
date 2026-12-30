@@ -34,6 +34,30 @@ class AppServiceProvider extends ServiceProvider
         Deployment::observe(PlatformActivityObserver::class);
         DeploymentProject::observe(PlatformActivityObserver::class);
 
+        Event::listen(Verified::class, function (Verified $event): void {
+            app(ActivityLogger::class)->log(
+                'auth.email_verified',
+                'authentication',
+                'Customer email address verified: ' . $event->user->email,
+                $event->user,
+                'success',
+                ['email' => $event->user->email],
+                $event->user->id
+            );
+        });
+
+        Event::listen(PasswordReset::class, function (PasswordReset $event): void {
+            app(ActivityLogger::class)->log(
+                'auth.password_reset',
+                'authentication',
+                'Password reset completed for ' . $event->user->email,
+                $event->user,
+                'success',
+                ['email' => $event->user->email],
+                $event->user->id
+            );
+        });
+
         Queue::failing(function (JobFailed $event): void {
             $jobName = method_exists($event->job, 'resolveName')
                 ? $event->job->resolveName()
