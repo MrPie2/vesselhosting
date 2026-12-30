@@ -162,7 +162,7 @@
             <article class="py-3 border-bottom">
               <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
               <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
-              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->body), 90) }}</p>
             </article>
           @empty
             <p class="small text-secondary py-3 mb-0">New articles are coming soon.</p>
@@ -180,7 +180,7 @@
             <article class="py-3 border-bottom">
               <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
               <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
-              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->body), 90) }}</p>
             </article>
           @empty
             <p class="small text-secondary py-3 mb-0">No news updates have been published yet.</p>
@@ -198,7 +198,7 @@
             <article class="py-3 border-bottom">
               <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
               <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
-              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->body), 90) }}</p>
             </article>
           @empty
             <p class="small text-secondary py-3 mb-0">Helpful guides will appear here as they are published.</p>
