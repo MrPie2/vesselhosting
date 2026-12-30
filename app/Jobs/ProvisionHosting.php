@@ -28,6 +28,8 @@ class ProvisionHosting implements ShouldQueue
         $order = Order::with(['items', 'user'])->find($this->orderId);
         if (!$order || $order->status !== 'paid') return;
 
+        app(\App\Services\ActivityLogger::class)->log('hosting.provisioning.started', 'provisioning', 'Hosting provisioning started for order ' . $order->number, $order, 'info', ['order_number' => $order->number], $order->user_id);
+
         $order->update([
             'provisioning_status' => 'provisioning',
             'provisioning_error' => null,
@@ -177,6 +179,8 @@ class ProvisionHosting implements ShouldQueue
 
             $this->assertWhmSuccess($result);
 
+            app(\App\Services\ActivityLogger::class)->log('hosting.provisioning.completed', 'provisioning', 'WHM hosting account created successfully for ' . $hostingDomain, $hosting, 'success', ['order_number' => $order->number, 'domain' => $hostingDomain, 'username' => $username], $order->user_id);
+
             $hosting->update([
                 'status' => 'active',
                 'provisioning_status' => 'completed',
@@ -196,6 +200,8 @@ class ProvisionHosting implements ShouldQueue
                     'provisioning_error' => $e->getMessage(),
                 ]);
             }
+
+            app(\App\Services\ActivityLogger::class)->log('hosting.provisioning.failed', 'provisioning', 'Hosting provisioning failed for order ' . $order->number . ': ' . $e->getMessage(), $hosting ?: $order, 'failed', ['order_number' => $order->number, 'error' => $e->getMessage()], $order->user_id);
 
             $order->update([
                 'provisioning_status' => 'failed',
