@@ -42,6 +42,7 @@
 <button class="btn btn-vh w-100 mt-4"><i class="bi bi-check2-circle me-1"></i> {{ $mode==='create'?'Save content':'Save changes' }}</button>
 <a href="{{ route('admin.content.index') }}" class="btn btn-light w-100 mt-2">Cancel</a>
 </div>
+</div>
 <div class="col-lg-3">
 <div class="table-card p-3 p-md-4">
 <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
