@@ -33,6 +33,9 @@
                         <li><a href="{{ route('home') }}#domains">Domains</a></li>
                         <li><a href="{{ route('home') }}#hosting">Hosting</a></li>
                         <li><a href="{{ route('home') }}#deploy">Deploy</a></li>
+                        <li><a href="{{ route('content.index','blog') }}">Blog</a></li>
+                        <li><a href="{{ route('content.index','news') }}">News</a></li>
+                        <li><a href="{{ route('content.index','knowledgebase') }}">Knowledgebase</a></li>
                     </ul>
                 </div>
 
