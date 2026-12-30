@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\ProvisionHosting;
 use App\Jobs\ProvisionDomain;
+use App\Models\ActivityLog;
 use App\Models\Domain;
 use App\Models\DomainPrice;
 use App\Models\Hosting;
@@ -55,6 +56,7 @@ class AdminController
             'domains' => Domain::count(),
             'hosting' => Hosting::count(),
             'orders' => Order::latest()->take(8)->get(),
+            'activities' => ActivityLog::with('user')->latest()->take(15)->get(),
             'performanceMonthLabels' => $monthLabels,
             'monthlyOrderCounts' => $monthKeys->map(fn ($key) => (int) ($monthlyOrderCounts[$key] ?? 0))->values(),
             'monthlyInvoiceSeries' => $invoiceSeries,
