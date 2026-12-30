@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn() => view('landing', [
     'latestBlogPosts' => ContentPost::published()->where('type', 'blog')->latest('published_at')->take(3)->get(),
     'latestNewsPosts' => ContentPost::published()->where('type', 'news')->latest('published_at')->take(3)->get(),
+    'latestKnowledgebasePosts' => ContentPost::published()->where('type', 'knowledgebase')->latest('published_at')->take(3)->get(),
 ]))->name('home');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
