@@ -37,7 +37,25 @@ class AdminContentController
         $type = $request->query('type', 'blog');
         abort_unless(in_array($type, ['blog', 'news', 'knowledgebase'], true), 404);
 
-        return view('admin.content.form', ['post' => new ContentPost(['type' => $type, 'status' => 'draft']), 'mode' => 'create']);
+        $resourceSearch = trim((string) $request->query('resource_search', ''));
+        $resourceCategory = $request->query('resource_category', 'all');
+        $resources = ResourceAsset::query()
+            ->when(in_array($resourceCategory, ['image', 'video', 'document', 'other'], true), fn ($q) => $q->where('category', $resourceCategory))
+            ->when($resourceSearch !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('name', 'like', '%' . $resourceSearch . '%')
+                ->orWhere('original_name', 'like', '%' . $resourceSearch . '%')
+                ->orWhere('description', 'like', '%' . $resourceSearch . '%')))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.content.form', [
+            'post' => new ContentPost(['type' => $type, 'status' => 'draft']),
+            'mode' => 'create',
+            'resources' => $resources,
+            'resourceSearch' => $resourceSearch,
+            'resourceCategory' => $resourceCategory,
+        ]);
     }
 
     public function store(Request $request, ActivityLogger $logger)
