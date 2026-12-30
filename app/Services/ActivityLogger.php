@@ -42,12 +42,12 @@ class ActivityLogger
         $this->log(
             'system.exception',
             'errors',
-            'Application exception: ' . class_basename($exception) . ' — ' . $exception->getMessage(),
+            $this->safeText('Application exception: ' . class_basename($exception) . ' — ' . $exception->getMessage()),
             null,
             'failed',
             array_merge([
                 'exception' => $exception::class,
-                'message' => mb_substr($exception->getMessage(), 0, 1500),
+                'message' => $this->safeText($exception->getMessage(), 1500),
                 'file' => $exception->getFile(),
                 'line' => $exception->getLine(),
                 'method' => $request?->method(),
@@ -64,6 +64,14 @@ class ActivityLogger
             'connection' => $connection,
             'job' => $job,
         ]);
+    }
+
+    private function safeText(string $value, int $limit = 2000): string
+    {
+        $value = preg_replace('/(password|token|secret|api[-_]?key|authorization|client_secret)\\s*[:=]\\s*[^&\\s,;]+/i', '$1=[redacted]', $value);
+        $value = preg_replace('/Bearer\\s+[A-Za-z0-9._~+\\/=-]+/i', 'Bearer [redacted]', $value);
+
+        return mb_substr($value, 0, $limit);
     }
 
     private function safeProperties(array $properties): array
@@ -86,7 +94,7 @@ class ActivityLogger
                 if (is_array($value)) {
                     $values[$key] = $sanitize($value);
                 } elseif (is_string($value)) {
-                    $values[$key] = mb_substr($value, 0, 2000);
+                    $values[$key] = $this->safeText($value, 2000);
                 } elseif (!is_null($value) && !is_scalar($value)) {
                     $values[$key] = '[omitted]';
                 }
