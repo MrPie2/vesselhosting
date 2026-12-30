@@ -77,8 +77,8 @@ class ActivityLogger
     private function safeProperties(array $properties): array
     {
         $blocked = [
-            'password', 'token', 'secret', 'api_key', 'authorization',
-            'private_key', 'access_key', 'client_secret', 'cookie',
+            'password', 'token', 'secret', 'api_key', 'authorization', 'access_token', 'refresh_token',
+            'private_key', 'access_key', 'client_secret', 'cookie', 'session',
             'credential', 'signature', 'webhook_body',
         ];
 
