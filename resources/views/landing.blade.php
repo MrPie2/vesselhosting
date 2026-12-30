@@ -144,32 +144,68 @@
  <div class="row g-3 mt-4 justify-content-center"><div class="col-md-3"><div class="p-4 border rounded-4"><i class="bi bi-globe2 fs-2 text-vh"></i><div class="fw-bold mt-2">Domains</div></div></div><div class="col-md-3"><div class="p-4 border rounded-4"><i class="bi bi-diagram-3 fs-2 text-vh"></i><div class="fw-bold mt-2">DNS</div></div></div><div class="col-md-3"><div class="p-4 border rounded-4"><i class="bi bi-server fs-2 text-vh"></i><div class="fw-bold mt-2">cPanel</div></div></div></div></div>
 </section>
 
-<section class="section-pad bg-light" id="latest-blog">
+<section class="section-pad bg-light" id="latest-content">
   <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-      <div><div class="small text-vh fw-bold text-uppercase">FROM THE VESSELHOST BLOG</div><h2 class="fw-bold mb-1">Ideas to help you build online</h2><p class="text-secondary mb-0">Practical guides, insights and resources for your next project.</p></div>
-      <a class="btn btn-outline-primary" href="{{ route('content.index','blog') }}">Explore the blog <i class="bi bi-arrow-right ms-1"></i></a>
+    <div class="text-center mb-5">
+      <div class="small text-vh fw-bold text-uppercase">EXPLORE VESSELHOST</div>
+      <h2 class="fw-bold mb-1">Insights, updates & helpful guides</h2>
+      <p class="text-secondary mb-0">Everything you need to stay informed and get more from your online journey.</p>
     </div>
-    <div class="row g-4">
-      @forelse(($latestBlogPosts ?? collect()) as $post)
-      <div class="col-md-4"><article class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
-        @if($post->featured_image)<a href="{{ $post->public_url }}"><img src="{{ $post->featured_image }}" alt="{{ $post->title }}" class="w-100" style="height:190px;object-fit:cover"></a>@else<div class="bg-vh text-white d-grid place-items-center" style="height:150px"><i class="bi bi-journal-text display-4"></i></div>@endif
-        <div class="card-body p-4"><div class="small text-vh fw-semibold mb-2">{{ $post->published_at->format('M d, Y') }}</div><h5 class="fw-bold"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h5><p class="small text-secondary">{{ $post->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($post->body),110) }}</p><a class="text-vh fw-semibold text-decoration-none" href="{{ $post->public_url }}">Read article <i class="bi bi-arrow-right"></i></a></div>
-      </article></div>
-      @empty<div class="col-12"><p class="text-secondary mb-0">New articles are coming soon.</p></div>@endforelse
-    </div>
-  </div>
-</section>
-<section class="section-pad bg-white" id="latest-news">
-  <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-      <div><div class="small text-vh fw-bold text-uppercase">LATEST UPDATES</div><h2 class="fw-bold mb-1">Vesselhost news</h2><p class="text-secondary mb-0">Product updates, announcements and company news.</p></div>
-      <a class="btn btn-outline-primary" href="{{ route('content.index','news') }}">All news <i class="bi bi-arrow-right ms-1"></i></a>
-    </div>
-    <div class="row g-3">
-      @forelse(($latestNewsPosts ?? collect()) as $post)
-      <div class="col-md-4"><a href="{{ $post->public_url }}" class="text-decoration-none text-dark"><div class="border rounded-4 p-4 h-100"><div class="small text-vh fw-semibold mb-2">{{ $post->published_at->format('M d, Y') }}</div><h5 class="fw-bold">{{ $post->title }}</h5><p class="small text-secondary mb-0">{{ $post->excerpt }}</p></div></a></div>
-      @empty<div class="col-12"><p class="text-secondary mb-0">No news updates have been published yet.</p></div>@endforelse
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-4">
+        <div class="bg-white rounded-4 shadow-sm p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><div class="small text-vh fw-bold text-uppercase">BLOG</div><h4 class="fw-bold mb-0">From the blog</h4></div>
+            <i class="bi bi-journal-richtext fs-2 text-vh"></i>
+          </div>
+          @forelse(($latestBlogPosts ?? collect()) as $post)
+            <article class="py-3 border-bottom">
+              <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
+              <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+            </article>
+          @empty
+            <p class="small text-secondary py-3 mb-0">New articles are coming soon.</p>
+          @endforelse
+          <a class="btn btn-outline-primary btn-sm mt-3" href="{{ route('content.index','blog') }}">Explore the blog <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="bg-white rounded-4 shadow-sm p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><div class="small text-vh fw-bold text-uppercase">NEWS</div><h4 class="fw-bold mb-0">Latest news</h4></div>
+            <i class="bi bi-megaphone fs-2 text-vh"></i>
+          </div>
+          @forelse(($latestNewsPosts ?? collect()) as $post)
+            <article class="py-3 border-bottom">
+              <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
+              <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+            </article>
+          @empty
+            <p class="small text-secondary py-3 mb-0">No news updates have been published yet.</p>
+          @endforelse
+          <a class="btn btn-outline-primary btn-sm mt-3" href="{{ route('content.index','news') }}">All news <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="bg-white rounded-4 shadow-sm p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><div class="small text-vh fw-bold text-uppercase">KNOWLEDGEBASE</div><h4 class="fw-bold mb-0">Helpful guides</h4></div>
+            <i class="bi bi-lightbulb fs-2 text-vh"></i>
+          </div>
+          @forelse(($latestKnowledgebasePosts ?? collect()) as $post)
+            <article class="py-3 border-bottom">
+              <div class="small text-secondary mb-1">{{ $post->published_at->format('M d, Y') }}</div>
+              <h6 class="fw-bold mb-1"><a class="text-dark text-decoration-none" href="{{ $post->public_url }}">{{ $post->title }}</a></h6>
+              <p class="small text-secondary mb-0">{{ $post->excerpt ?: \\Illuminate\\Support\\Str::limit(strip_tags($post->body), 90) }}</p>
+            </article>
+          @empty
+            <p class="small text-secondary py-3 mb-0">Helpful guides will appear here as they are published.</p>
+          @endforelse
+          <a class="btn btn-outline-primary btn-sm mt-3" href="{{ route('content.index','knowledgebase') }}">Visit knowledgebase <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+      </div>
     </div>
   </div>
 </section>
