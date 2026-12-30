@@ -28,10 +28,23 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\AdminResourceController;
 use App\Http\Controllers\AdminActivityController;
+use App\Http\Controllers\AdminContentController;
+use App\Http\Controllers\ContentController;
+use App\Http\Controllers\SitemapController;
+use App\Models\ContentPost;
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn()=>view('landing'))->name('home');
+Route::get('/', fn() => view('landing', [
+    'latestBlogPosts' => ContentPost::published()->where('type', 'blog')->latest('published_at')->take(3)->get(),
+    'latestNewsPosts' => ContentPost::published()->where('type', 'news')->latest('published_at')->take(3)->get(),
+]))->name('home');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
+Route::get('/sitemap-content.xml', [SitemapController::class, 'content'])->name('sitemap.content');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+Route::get('/{type}', [ContentController::class, 'index'])->whereIn('type', ['blog', 'news', 'knowledgebase'])->name('content.index');
+Route::get('/{type}/{slug}', [ContentController::class, 'show'])->whereIn('type', ['blog', 'news', 'knowledgebase'])->name('content.show');
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('newsletter.subscribe');
 Route::post('/domain-search',[DomainSearchController::class,'search'])->name('domain.search');
 Route::get('/domain-av',[ResellerClubController::class,'check'])->name('domain.av');
@@ -119,6 +132,12 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/activity',[AdminActivityController::class,'index'])->name('activity');
+    Route::get('/content',[AdminContentController::class,'index'])->name('content.index');
+    Route::get('/content/create',[AdminContentController::class,'create'])->name('content.create');
+    Route::post('/content',[AdminContentController::class,'store'])->name('content.store');
+    Route::get('/content/{post}/edit',[AdminContentController::class,'edit'])->name('content.edit');
+    Route::put('/content/{post}',[AdminContentController::class,'update'])->name('content.update');
+    Route::delete('/content/{post}',[AdminContentController::class,'destroy'])->name('content.destroy');
     Route::get('/customers',[AdminController::class,'customers'])->name('customers');
     Route::get('/customers/{customer}',[AdminCustomerController::class,'show'])->whereNumber('customer')->name('customers.show');
     Route::post('/hosting/{hosting}/renewal-invoice',[AdminInvoiceController::class,'hostingRenewal'])->name('hosting.renewal-invoice');
