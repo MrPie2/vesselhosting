@@ -13,7 +13,12 @@
 <label class="form-label fw-semibold">Title</label><input class="form-control form-control-lg mb-3" name="title" value="{{ old('title',$post->title) }}" required maxlength="255" placeholder="Give your article a clear title">
 <label class="form-label fw-semibold">URL slug</label><div class="input-group mb-3"><span class="input-group-text">/</span><input class="form-control" name="slug" value="{{ old('slug',$post->slug) }}" placeholder="generated-from-title"></div>
 <label class="form-label fw-semibold">Excerpt / summary</label><textarea class="form-control mb-3" name="excerpt" rows="3" maxlength="500" placeholder="A short summary shown on listing pages and search previews">{{ old('excerpt',$post->excerpt) }}</textarea>
-<label class="form-label fw-semibold">Article content</label><textarea id="content-editor" name="body">{{ old('body',$post->body) }}</textarea>
+<label class="form-label fw-semibold">Article content</label>
+<div class="input-group mb-2">
+<input class="form-control" type="url" id="content-image-url" placeholder="Paste a public image URL from Resources">
+<button class="btn btn-outline-secondary" type="button" id="insert-content-image"><i class="bi bi-image me-1"></i> Insert image</button>
+</div>
+<textarea id="content-editor" name="body">{{ old('body',$post->body) }}</textarea>
 <div class="form-text mt-2">Use the editor to format headings, links, lists, tables, quotations and images. For images, use a public image URL from the Resources library.</div>
 </div>
 <div class="table-card p-3 p-md-4 mt-4">
@@ -44,9 +49,24 @@
 @push('scripts')
 <script src="https://cdn.ckeditor.com/ckeditor5/42.0.0/classic/ckeditor.js"></script>
 <script>
+let contentEditor;
 ClassicEditor.create(document.querySelector('#content-editor'), {
     toolbar: ['heading','|','bold','italic','underline','link','bulletedList','numberedList','|','blockQuote','insertTable','undo','redo'],
     table: { contentToolbar: ['tableColumn','tableRow','mergeTableCells'] }
+}).then(editor => {
+    contentEditor = editor;
 }).catch(error => console.error('CKEditor initialization failed:', error));
+
+document.getElementById('insert-content-image')?.addEventListener('click', function () {
+    const input = document.getElementById('content-image-url');
+    const url = input.value.trim();
+    if (!contentEditor) return alert('The editor is still loading. Please try again.');
+    if (!/^https?:\/\//i.test(url)) return alert('Enter a valid public image URL.');
+    contentEditor.model.change(writer => {
+        const image = writer.createElement('imageBlock', { src: url });
+        contentEditor.model.insertContent(image);
+    });
+    input.value = '';
+});
 </script>
 @endpush
