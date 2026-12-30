@@ -69,12 +69,14 @@ class DnsRecordController
                 'provider_status' => 'failed',
                 'provider_error' => $e->getMessage(),
             ])->save();
+            app(ActivityLogger::class)->log('dns.record.sync_failed', 'domains', 'DNS record synchronization failed for ' . $domain->domain . '.', $record, 'failed', ['domain' => $domain->domain, 'record_type' => $record->type, 'record_name' => $record->name, 'error' => $e->getMessage()], $domain->user_id);
 
             return back()->withErrors([
                 'dns' => 'ResellerClub rejected this DNS record: ' . $e->getMessage(),
             ])->withInput();
         }
 
+        app(ActivityLogger::class)->log('dns.record.created', 'domains', 'DNS ' . $record->type . ' record created and synchronized for ' . $domain->domain . '.', $record, 'success', ['domain' => $domain->domain, 'record_type' => $record->type, 'record_name' => $record->name], $domain->user_id);
         return back()->with('status', 'DNS record added and provisioned successfully.');
     }
 
@@ -96,6 +98,7 @@ class DnsRecordController
             }
         }
 
+        app(ActivityLogger::class)->log('dns.record.deleted', 'domains', 'DNS ' . $record->type . ' record removed from ' . $domain->domain . '.', $record, 'warning', ['domain' => $domain->domain, 'record_type' => $record->type, 'record_name' => $record->name], $domain->user_id);
         $record->delete();
 
         return back()->with('status', 'DNS record removed successfully.');
