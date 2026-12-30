@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Order::observe(PlatformActivityObserver::class);
         Hosting::observe(PlatformActivityObserver::class);
-        Domain::observe(PlatformActivityObserver::class);
+        Domain::observe(PlatformActivityObserver::class);\n        Deployment::observe(PlatformActivityObserver::class);\n        DeploymentProject::observe(PlatformActivityObserver::class);
         SupportTicket::observe(PlatformActivityObserver::class);
         User::observe(PlatformActivityObserver::class);
 
