@@ -284,7 +284,7 @@ class AdminController
             'provisioning_status' => 'queued',
             'provisioning_error' => null,
         ]);
-        app(\\App\\Services\\ActivityLogger::class)->log('order.provisioning.retry_started', 'provisioning', 'Administrator retried provisioning for order ' . $order->number . '.', $order, 'info', ['order_number' => $order->number], auth()->id());
+        app(\App\Services\ActivityLogger::class)->log('order.provisioning.retry_started', 'provisioning', 'Administrator retried provisioning for order ' . $order->number . '.', $order, 'info', ['order_number' => $order->number], auth()->id());
 
         try {
             ProvisionHosting::dispatchSync($order->getKey());
@@ -292,7 +292,7 @@ class AdminController
                 ProvisionDomain::dispatchSync((int) $domainItemId);
             }
         } catch (Throwable $e) {
-            app(\\App\\Services\\ActivityLogger::class)->log('order.provisioning.retry_failed', 'provisioning', 'Administrator provisioning retry failed for order ' . $order->number . '.', $order, 'failed', ['order_number' => $order->number, 'error' => $e->getMessage()], auth()->id());
+            app(\App\Services\ActivityLogger::class)->log('order.provisioning.retry_failed', 'provisioning', 'Administrator provisioning retry failed for order ' . $order->number . '.', $order, 'failed', ['order_number' => $order->number, 'error' => $e->getMessage()], auth()->id());
             Log::error('Manual order provisioning retry failed', [
                 'order' => $order->number,
                 'error' => $e->getMessage(),
@@ -307,7 +307,7 @@ class AdminController
         }
 
         $order->refresh();
-        app(\\App\\Services\\ActivityLogger::class)->log('order.provisioning.retry_finished', 'provisioning', 'Administrator provisioning retry finished for order ' . $order->number . '.', $order, $order->provisioning_status === 'completed' ? 'success' : 'warning', ['order_number' => $order->number, 'provisioning_status' => $order->provisioning_status], auth()->id());
+        app(\App\Services\ActivityLogger::class)->log('order.provisioning.retry_finished', 'provisioning', 'Administrator provisioning retry finished for order ' . $order->number . '.', $order, $order->provisioning_status === 'completed' ? 'success' : 'warning', ['order_number' => $order->number, 'provisioning_status' => $order->provisioning_status], auth()->id());
 
         return back()->with(
             'status',
@@ -407,7 +407,7 @@ class AdminController
         });
 
         $order->refresh();
-        app(\\App\\Services\\ActivityLogger::class)->log('payment.offline.recorded', 'billing', 'Administrator recorded an offline payment for order ' . $order->number . '.', $order, 'success', ['order_number' => $order->number, 'amount' => $data['amount'], 'currency' => $order->currency, 'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'received_at' => $data['received_at']], $request->user()->id);
+        app(\App\Services\ActivityLogger::class)->log('payment.offline.recorded', 'billing', 'Administrator recorded an offline payment for order ' . $order->number . '.', $order, 'success', ['order_number' => $order->number, 'amount' => $data['amount'], 'currency' => $order->currency, 'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'received_at' => $data['received_at']], $request->user()->id);
         $order->user?->notify(new VesselhostNotification(
             'Offline payment recorded',
             'Your offline payment for order ' . $order->number . ' has been recorded by Vesselhost.',
