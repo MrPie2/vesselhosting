@@ -20,7 +20,6 @@
 
 @if(auth()->user()?->role ==="admin")
 <a class="{{ request()->routeIs('admin.home')?'active':'' }}" href="{{ route('admin.home') }}"><i class="bi bi-speedometer2"></i> Overview</a>
-<a class="{{ request()->routeIs('admin.activity*')?'active':'' }}" href="{{ route('admin.activity') }}"><i class="bi bi-activity"></i> Activity Log</a>
 <a class="{{ request()->routeIs('admin.customers*')?'active':'' }}" href="{{ route('admin.customers') }}"><i class="bi bi-user"></i> Customers</a>
 <a class="{{ request()->routeIs('admin.domains*')?'active':'' }}" href="{{ route('admin.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('admin.hosting*')?'active':'' }}" href="{{ route('admin.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
@@ -29,6 +28,7 @@
 <a class="{{ request()->routeIs('admin.broadcasts*')?'active':'' }}" href="{{ route('admin.broadcasts') }}"><i class="bi bi-megaphone"></i> Notifications & Broadcasts</a>
 <a class="{{ request()->routeIs('admin.plans*')?'active':'' }}" href="{{ route('admin.plans') }}"><i class="bi bi-box-seam"></i> Hosting Plans</a>
 <a class="{{ request()->routeIs('admin.domain-prices*')?'active':'' }}" href="{{ route('admin.domain-prices') }}"><i class="bi bi-tags"></i> Domain Pricing</a>
+<a class="{{ request()->routeIs('admin.activity*')?'active':'' }}" href="{{ route('admin.activity') }}"><i class="bi bi-activity"></i> Activity Log</a>
 <a class="{{ request()->routeIs('admin.resources*')?'active':'' }}" href="{{ route('admin.resources') }}"><i class="bi bi-images"></i> Resources</a>
 
 @else
