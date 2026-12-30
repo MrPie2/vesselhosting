@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\ActivityLog;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Support\\Facades\\Auth;
+use App\Models\ActivityLog;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 class ActivityLogger
@@ -38,6 +38,7 @@ class ActivityLogger
     public function logException(Throwable $exception, array $context = []): void
     {
         $request = app()->bound('request') ? request() : null;
+
         $this->log(
             'system.exception',
             'errors',
@@ -76,6 +77,7 @@ class ActivityLogger
         $sanitize = function (array $values) use (&$sanitize, $blocked): array {
             foreach ($values as $key => $value) {
                 $keyName = strtolower((string) $key);
+
                 if (collect($blocked)->contains(fn ($part) => str_contains($keyName, $part))) {
                     unset($values[$key]);
                     continue;
