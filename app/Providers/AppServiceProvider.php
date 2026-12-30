@@ -9,6 +9,7 @@ use App\Models\Domain;
 use App\Models\Hosting;
 use App\Models\Order;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Observers\PlatformActivityObserver;
 use App\Services\ActivityLogger;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Hosting::observe(PlatformActivityObserver::class);
         Domain::observe(PlatformActivityObserver::class);
         SupportTicket::observe(PlatformActivityObserver::class);
+        SupportTicketMessage::observe(PlatformActivityObserver::class);
         User::observe(PlatformActivityObserver::class);
         Deployment::observe(PlatformActivityObserver::class);
         DeploymentProject::observe(PlatformActivityObserver::class);
