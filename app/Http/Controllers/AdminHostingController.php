@@ -119,6 +119,7 @@ class AdminHostingController
             ]);
         }
 
+        app(ActivityLogger::class)->log('hosting.transferred', 'provisioning', 'Hosting account ' . ($hosting->domain ?: $hosting->username) . ' transferred to ' . $newOwner->email . '.', $hosting->fresh(), 'warning', ['new_owner_id' => $newOwner->id, 'linked_domain_transferred' => $domainTransferred], Auth::id());
         return back()->with('status', 'Hosting account' . ($domainTransferred ? ' and linked domain' : '') . ' transferred to ' . $newOwner->email . '.');
     }
 
@@ -140,6 +141,7 @@ class AdminHostingController
         }
 
         $hosting->update(['status' => 'suspended']);
+        app(ActivityLogger::class)->log('hosting.suspended', 'provisioning', 'Hosting account ' . ($hosting->domain ?: $hosting->username) . ' suspended by an administrator.', $hosting, 'warning', ['reason' => $data['reason']], Auth::id());
 
         return back()->with('status', 'Hosting account suspended successfully.');
     }
@@ -185,6 +187,7 @@ class AdminHostingController
             'provisioning_status' => 'terminated',
             'provisioning_error' => null,
         ]);
+        app(ActivityLogger::class)->log('hosting.terminated', 'provisioning', 'Hosting account ' . ($hosting->domain ?: $hosting->username) . ' permanently terminated in WHM.', $hosting, 'warning', ['username' => $hosting->username], Auth::id());
 
         return back()->with('status', 'Hosting account permanently terminated in WHM. The local record has been retained for history.');
     }
@@ -200,6 +203,7 @@ class AdminHostingController
         }
 
         $hosting->update(['status' => 'active']);
+        app(ActivityLogger::class)->log('hosting.unsuspended', 'provisioning', 'Hosting account ' . ($hosting->domain ?: $hosting->username) . ' unsuspended by an administrator.', $hosting, 'success', ['username' => $hosting->username], Auth::id());
 
         return back()->with('status', 'Hosting account unsuspended successfully.');
     }
