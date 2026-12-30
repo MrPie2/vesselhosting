@@ -158,6 +158,8 @@ class PaymentController
                 return;
             }
 
+            app(\App\Services\ActivityLogger::class)->log('payment.confirmed', 'billing', 'Payment confirmed for order ' . $order->number, $order, 'success', ['reference' => $reference, 'amount' => $order->total, 'currency' => $order->currency], $order->user_id);
+
             $order->update([
                 'status' => 'paid',
                 'paid_at' => now(),
