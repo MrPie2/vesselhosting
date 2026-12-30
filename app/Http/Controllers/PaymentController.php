@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ProvisionHosting;
 use App\Jobs\ProvisionDomain;
 use App\Models\Order;
+use App\Services\ActivityLogger;
 use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,15 @@ class PaymentController
             ]);
 
         if (!$response->successful() || !$response->json('status')) {
+            app(ActivityLogger::class)->log(
+                'payment.initialization.failed',
+                'billing',
+                'Paystack payment initialization failed for order ' . $order->number,
+                $order,
+                'failed',
+                ['order_number' => $order->number, 'http_status' => $response->status()],
+                $order->user_id
+            );
             Log::error('Paystack initialization failed', [
                 'order' => $order->number,
                 'response' => $response->json(),
@@ -77,6 +87,14 @@ class PaymentController
         $payment = $this->verifyWithPaystack($reference);
 
         if (!$payment || !$this->paymentMatchesOrder($payment, $reference)) {
+            app(ActivityLogger::class)->log(
+                'payment.verification.failed',
+                'billing',
+                'Payment verification failed for reference ' . $reference,
+                null,
+                'failed',
+                ['reference' => $reference]
+            );
             return redirect()->route('dashboard.orders')
                 ->withErrors(['payment' => 'Payment could not be verified.']);
         }
