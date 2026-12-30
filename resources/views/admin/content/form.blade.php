@@ -45,8 +45,7 @@
 <script src="https://cdn.ckeditor.com/ckeditor5/42.0.0/classic/ckeditor.js"></script>
 <script>
 ClassicEditor.create(document.querySelector('#content-editor'), {
-    toolbar: ['heading','|','bold','italic','underline','link','bulletedList','numberedList','|','blockQuote','insertTable','imageInsert','mediaEmbed','undo','redo'],
-    image: { toolbar: ['imageTextAlternative','toggleImageCaption','imageStyle:inline','imageStyle:block','imageStyle:side'] },
+    toolbar: ['heading','|','bold','italic','underline','link','bulletedList','numberedList','|','blockQuote','insertTable','undo','redo'],
     table: { contentToolbar: ['tableColumn','tableRow','mergeTableCells'] }
 }).catch(error => console.error('CKEditor initialization failed:', error));
 </script>
