@@ -22,11 +22,42 @@ class AdminController
 {
     public function index()
     {
+        $periodStart = now()->startOfMonth()->subMonths(11);
+        $monthKeys = collect(range(0, 11))->map(fn ($offset) => $periodStart->copy()->addMonths($offset)->format('Y-m'));
+        $monthLabels = $monthKeys->map(fn ($key) => \Carbon\Carbon::createFromFormat('Y-m', $key)->format('M Y'));
+
+        $monthlyOrderCounts = DB::table('orders')
+            ->where('created_at', '>=', $periodStart)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month_key, COUNT(*) as aggregate")
+            ->groupBy('month_key')
+            ->pluck('aggregate', 'month_key');
+
+        // Vesselhost currently stores customer invoices as orders; there is no
+        // separate invoices table. Use order totals for invoice value and keep
+        // currencies separate so NGN and USD are never added together.
+        $monthlyInvoiceTotals = DB::table('orders')
+            ->where('created_at', '>=', $periodStart)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month_key, UPPER(currency) as currency, SUM(total) as aggregate")
+            ->groupBy('month_key', 'currency')
+            ->get();
+
+        $invoiceCurrencies = $monthlyInvoiceTotals->pluck('currency')->filter()->unique()->sort()->values();
+        $invoiceSeries = $invoiceCurrencies->map(function ($currency) use ($monthlyInvoiceTotals, $monthKeys) {
+            $values = $monthlyInvoiceTotals->where('currency', $currency)->keyBy('month_key');
+            return [
+                'label' => $currency,
+                'data' => $monthKeys->map(fn ($key) => round((float) ($values->get($key)->aggregate ?? 0), 2))->values(),
+            ];
+        })->values();
+
         return view('admin.home', [
             'customers' => User::where('role', 'customer')->count(),
             'domains' => Domain::count(),
             'hosting' => Hosting::count(),
             'orders' => Order::latest()->take(8)->get(),
+            'performanceMonthLabels' => $monthLabels,
+            'monthlyOrderCounts' => $monthKeys->map(fn ($key) => (int) ($monthlyOrderCounts[$key] ?? 0))->values(),
+            'monthlyInvoiceSeries' => $invoiceSeries,
         ]);
     }
 
