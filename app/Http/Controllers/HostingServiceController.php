@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Hosting;
 use App\Services\WhmApiService;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -35,6 +36,7 @@ class HostingServiceController
             return back()->withErrors(['hosting_service' => 'The email account could not be created. Check the details or contact support.'])->withInput($request->except('password'));
         }
 
+        app(ActivityLogger::class)->log('hosting.email.created', 'hosting_services', 'Email account ' . $data['email'] . '@' . $domain . ' created.', $hosting, 'success', ['email' => $data['email'] . '@' . $domain], $hosting->user_id);
         return back()->with('status', 'Email account created successfully.');
     }
 
@@ -54,6 +56,7 @@ class HostingServiceController
             return back()->withErrors(['hosting_service' => 'The email account could not be deleted.']);
         }
 
+        app(ActivityLogger::class)->log('hosting.email.deleted', 'hosting_services', 'Email account ' . $data['email_address'] . ' deleted.', $hosting, 'warning', ['email' => $data['email_address']], $hosting->user_id);
         return back()->with('status', 'Email account deleted.');
     }
 
@@ -74,6 +77,7 @@ class HostingServiceController
             return back()->withErrors(['hosting_service' => 'The database could not be created. Check the name or contact support.'])->withInput();
         }
 
+        app(ActivityLogger::class)->log('hosting.database.created', 'hosting_services', 'Database ' . $data['database'] . ' created.', $hosting, 'success', ['database' => $data['database']], $hosting->user_id);
         return back()->with('status', 'Database created successfully.');
     }
 
@@ -127,6 +131,7 @@ class HostingServiceController
             return back()->withErrors(['hosting_service' => 'The database user was created, but its permissions could not be assigned. The system attempted to remove the new user; please verify in cPanel.']);
         }
 
+        app(ActivityLogger::class)->log('hosting.database_user.created', 'hosting_services', 'Database user ' . $data['database_user'] . ' created for database ' . $data['database'] . '.', $hosting, 'success', ['database' => $data['database'], 'database_user' => $data['database_user']], $hosting->user_id);
         return back()->with('status', 'Database user created and granted access to the selected database.');
     }
 
@@ -158,6 +163,7 @@ class HostingServiceController
             return back()->withErrors(['hosting_service' => 'The database could not be deleted.']);
         }
 
+        app(ActivityLogger::class)->log('hosting.database.deleted', 'hosting_services', 'Database ' . $data['database'] . ' deleted.', $hosting, 'warning', ['database' => $data['database']], $hosting->user_id);
         return back()->with('status', 'Database deleted.');
     }
 
@@ -185,6 +191,7 @@ class HostingServiceController
                 'The server returned an invalid phpMyAdmin session URL.'
             );
 
+            app(ActivityLogger::class)->log('hosting.phpmyadmin.opened', 'hosting_services', 'Customer opened phpMyAdmin for ' . $hosting->domain . '.', $hosting, 'info', [], $hosting->user_id);
             return redirect()->away($url);
         } catch (Throwable $exception) {
             report($exception);
