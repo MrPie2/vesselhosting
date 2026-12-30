@@ -22,7 +22,7 @@ class ContentController
         abort_unless(in_array($type, ['blog', 'news', 'knowledgebase'], true), 404);
 
         $post = ContentPost::published()->where('type', $type)->where('slug', $slug)->with('author')->firstOrFail();
-        $related = ContentPost::published()->where('type', $type)->whereKeyNot($post->id)->latest('published_at')->take(3)->get();
+        $related = ContentPost::published()->where('type', $type)->where('id', '!=', $post->id)->latest('published_at')->take(3)->get();
 
         return view('content.show', compact('post', 'related'));
     }
