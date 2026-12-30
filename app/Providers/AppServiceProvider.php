@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\Registrar;
+use App\Models\Deployment;
+use App\Models\DeploymentProject;
 use App\Models\Domain;
 use App\Models\Hosting;
 use App\Models\Order;
@@ -26,9 +28,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Order::observe(PlatformActivityObserver::class);
         Hosting::observe(PlatformActivityObserver::class);
-        Domain::observe(PlatformActivityObserver::class);\n        Deployment::observe(PlatformActivityObserver::class);\n        DeploymentProject::observe(PlatformActivityObserver::class);
+        Domain::observe(PlatformActivityObserver::class);
         SupportTicket::observe(PlatformActivityObserver::class);
         User::observe(PlatformActivityObserver::class);
+        Deployment::observe(PlatformActivityObserver::class);
+        DeploymentProject::observe(PlatformActivityObserver::class);
 
         Queue::failing(function (JobFailed $event): void {
             $jobName = method_exists($event->job, 'resolveName')
