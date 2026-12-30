@@ -11,19 +11,40 @@ class PlatformActivityObserver
 {
     public function created(Model $model): void
     {
-        $this->record($model, 'created', 'success', 'created');
+        $this->record($model, 'created', $this->statusFor($model, 'success'), 'created');
     }
 
     public function updated(Model $model): void
     {
         $changes = collect($model->getChanges())->except(['updated_at'])->all();
-        if (!$changes) return;
-        $this->record($model, 'updated', 'info', 'updated', ['changed_fields' => array_keys($changes)]);
+        if (!$changes) {
+            return;
+        }
+
+        $this->record(
+            $model,
+            'updated',
+            $this->statusFor($model, 'info'),
+            'updated',
+            ['changed_fields' => array_keys($changes)]
+        );
     }
 
     public function deleted(Model $model): void
     {
         $this->record($model, 'deleted', 'warning', 'deleted');
+    }
+
+    private function statusFor(Model $model, string $default): string
+    {
+        $status = strtolower((string) $model->getAttribute('status'));
+
+        return match ($status) {
+            'failed', 'error' => 'failed',
+            'suspended', 'terminated', 'cancelled' => 'warning',
+            'active', 'completed', 'paid', 'registered', 'connected' => 'success',
+            default => $default,
+        };
     }
 
     private function record(Model $model, string $action, string $status, string $verb, array $properties = []): void
@@ -32,27 +53,35 @@ class PlatformActivityObserver
             $type = class_basename($model);
             $identifier = $model->getAttribute('number')
                 ?? $model->getAttribute('domain')
+                ?? $model->getAttribute('repository_name')
                 ?? $model->getAttribute('subject')
                 ?? ('#' . $model->getKey());
+
             $category = match ($type) {
                 'Order' => 'billing',
                 'Hosting', 'Domain' => 'provisioning',
                 'SupportTicket' => 'support',
+                'Deployment', 'DeploymentProject' => 'deployment',
+                'User' => 'customers',
                 default => 'platform',
             };
-            $description = $type . ' ' . $identifier . ' was ' . $verb . '.';
+
+            $actorId = Auth::id()
+                ?? $model->getAttribute('user_id')
+                ?? ($type === 'Deployment' ? $model->project?->user_id : null);
+
             ActivityLog::create([
-                'user_id' => Auth::id() ?? $model->getAttribute('user_id'),
-                'event' => strtolower($type) . '.' . $action,
+                'user_id' => $actorId,
+                'event' => strtolower(preg_replace('/(?<!^)[A-Z]/', '.$0', $type)) . '.' . $action,
                 'category' => $category,
-                'description' => $description,
+                'description' => $type . ' ' . $identifier . ' was ' . $verb . '.',
                 'subject_type' => $model::class,
                 'subject_id' => $model->getKey(),
                 'status' => $status,
                 'properties' => $properties,
             ]);
-        } catch (Throwable $e) {
-            report($e);
+        } catch (Throwable) {
+            // Audit failures must not break customer or admin operations.
         }
     }
 }
