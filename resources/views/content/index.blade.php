@@ -1,4 +1,9 @@
 @extends('layouts.public')
+@push('head')
+<meta name="description" content="{{ $type==='blog'?'Vesselhost blog: practical guides and insights for websites, hosting and development.':($type==='news'?'Official Vesselhost news, product updates and announcements.':'Vesselhost knowledgebase with hosting guides, tutorials and support articles.') }}">
+<meta property="og:title" content="{{ ucfirst($type) }} | Vesselhost">
+<meta property="og:type" content="website">
+@endpush
 @section('content')
 <section class="py-5 bg-light"><div class="container">
 <div class="mb-4"><div class="small text-vh fw-bold text-uppercase">Vesselhost {{ $type==='knowledgebase'?'Help Center':$type }}</div><h1 class="display-5 fw-bold">{{ $type==='blog'?'Insights & ideas':($type==='news'?'Company news':'Knowledgebase') }}</h1><p class="text-secondary mb-0">{{ $type==='blog'?'Guides, ideas and practical advice for building online.':($type==='news'?'The latest updates from Vesselhost.':'Helpful guides and answers to common questions.') }}</p></div>
