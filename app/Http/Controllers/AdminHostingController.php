@@ -56,6 +56,7 @@ class AdminHostingController
             ]);
         });
 
+        app(ActivityLogger::class)->log('hosting.primary_domain.changed', 'provisioning', 'Primary domain changed to ' . $domainName . ' for hosting account ' . ($hosting->username ?: $hosting->id) . '.', $hosting->fresh(), 'success', ['domain' => $domainName], Auth::id());
         return back()->with('status', 'Primary domain changed successfully in WHM and Vesselhost.');
     }
 
