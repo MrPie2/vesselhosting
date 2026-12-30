@@ -2,9 +2,15 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Models\Domain;
+use App\Models\Hosting;
+use App\Models\Order;
+use App\Models\SupportTicket;
+use App\Observers\PlatformActivityObserver;
 use App\Contracts\Registrar;
 use App\Services\ResellerClubRegistrar;
+use Illuminate\Support\ServiceProvider;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -12,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(Registrar::class,ResellerClubRegistrar::class);
+        $this->app->bind(Registrar::class, ResellerClubRegistrar::class);
     }
 
     /**
