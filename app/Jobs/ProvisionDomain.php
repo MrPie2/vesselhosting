@@ -42,6 +42,7 @@ class ProvisionDomain implements ShouldQueue
         );
 
         $domain->forceFill(['registration_order_item_id' => $item->getKey()])->save();
+        app(\App\Services\ActivityLogger::class)->log('domain.provisioning.started', 'provisioning', 'Domain fulfilment started for ' . $domainName, $domain, 'info', ['order_number' => $item->order->number, 'domain_option' => $option], $item->order->user_id);
 
         if ($option === 'register' && $domain->registration_status === 'registered' && $domain->reseller_order_id) {
             return;
@@ -85,6 +86,7 @@ class ProvisionDomain implements ShouldQueue
                 'registration_status' => 'registered',
                 'registration_error' => null,
             ])->save();
+            app(\App\Services\ActivityLogger::class)->log('domain.registration.completed', 'provisioning', 'Domain registered successfully: ' . $domainName, $domain, 'success', ['order_number' => $item->order->number], $item->order->user_id);
         } catch (Throwable $e) {
             report($e);
             $domain->forceFill([
@@ -92,6 +94,7 @@ class ProvisionDomain implements ShouldQueue
                 'registration_status' => 'failed',
                 'registration_error' => $e->getMessage(),
             ])->save();
+            app(\App\Services\ActivityLogger::class)->log('domain.registration.failed', 'provisioning', 'Domain registration failed for ' . $domainName . ': ' . $e->getMessage(), $domain, 'failed', ['order_number' => $item->order->number, 'error' => $e->getMessage()], $item->order->user_id);
         }
     }
 }
