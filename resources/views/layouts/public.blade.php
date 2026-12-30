@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Vessel Host' }} · Vessel Host</title>
+    @stack('head')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('assets/css/vesselhost.css') }}">
@@ -23,6 +24,9 @@
         <li><a class="nav-link" href="#domains">Domains</a></li>
         <li><a class="nav-link" href="#hosting">Hosting</a></li>
         <li><a class="nav-link" href="#deploy">Deploy</a></li>
+        <li><a class="nav-link" href="{{ route('content.index','blog') }}">Blog</a></li>
+        <li><a class="nav-link" href="{{ route('content.index','news') }}">News</a></li>
+        <li><a class="nav-link" href="{{ route('content.index','knowledgebase') }}">Knowledgebase</a></li>
       </ul>
       <div class="d-flex gap-2">
         @auth <a class="btn btn-outline-dark rounded-3" href="{{ route('dashboard.home') }}">Dashboard</a>
