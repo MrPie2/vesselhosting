@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Notifications\VesselhostNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -43,6 +44,20 @@ class AdminBroadcastController
             'announcement',
             $data['delivery']
         ));
+
+        app(ActivityLogger::class)->log(
+            'notifications.broadcast.sent',
+            'notifications',
+            'Administrator sent a broadcast to ' . $users->count() . ' customer(s): ' . $data['title'],
+            null,
+            'success',
+            [
+                'title' => $data['title'],
+                'recipient_count' => $users->count(),
+                'audience' => $data['audience'],
+                'delivery' => $data['delivery'],
+            ]
+        );
 
         $deliveryLabel = match ($data['delivery']) {
             'email' => 'email',
