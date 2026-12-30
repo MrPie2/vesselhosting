@@ -13,7 +13,10 @@ use App\Models\User;
 use App\Observers\PlatformActivityObserver;
 use App\Services\ActivityLogger;
 use App\Services\ResellerClubRegistrar;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
