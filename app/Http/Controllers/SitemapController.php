@@ -16,7 +16,7 @@ class SitemapController
 
         return response()->view('sitemaps.index', compact('sitemaps'), 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
-            'Cache-Control' => 'public, max-age=300',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
         ]);
     }
 
