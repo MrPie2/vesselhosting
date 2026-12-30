@@ -84,7 +84,7 @@ class ActivityLogger
 
         $sanitize = function (array $values) use (&$sanitize, $blocked): array {
             foreach ($values as $key => $value) {
-                $keyName = strtolower((string) $key);
+                $keyName = str_replace(['-', '.'], '_', strtolower((string) $key));
 
                 if (collect($blocked)->contains(fn ($part) => str_contains($keyName, $part))) {
                     unset($values[$key]);
