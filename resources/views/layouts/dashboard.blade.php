@@ -19,7 +19,8 @@
 <nav class="d-grid gap-1">
 
 @if(auth()->user()?->role ==="admin")
-<a href="{{ route('admin.home') }}"><i class="bi bi-speedometer2"></i> Admin Center</a>
+<a class="{{ request()->routeIs('admin.home')?'active':'' }}" href="{{ route('admin.home') }}"><i class="bi bi-speedometer2"></i> Overview</a>
+<a class="{{ request()->routeIs('admin.activity*')?'active':'' }}" href="{{ route('admin.activity') }}"><i class="bi bi-activity"></i> Activity Log</a>
 <a class="{{ request()->routeIs('admin.customers*')?'active':'' }}" href="{{ route('admin.customers') }}"><i class="bi bi-user"></i> Customers</a>
 <a class="{{ request()->routeIs('admin.domains*')?'active':'' }}" href="{{ route('admin.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('admin.hosting*')?'active':'' }}" href="{{ route('admin.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
