@@ -8,7 +8,7 @@
     @stack('head')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{{ url('/assets/css/vesselhost.css') }}?v=20261231-hero-vector-2">
+    <link rel="stylesheet" href="{{ url('/assets/css/vesselhost.css') }}?v={{ filemtime(public_path('assets/css/vesselhost.css')) }}">
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-vh sticky-top">
@@ -40,6 +40,6 @@
 @include('partials.footer')
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{{ url('/assets/js/app.js') }}?v=20261231-hero-assets" defer></script>
+<script src="{{ url('/assets/js/app.js') }}?v={{ filemtime(public_path('assets/js/app.js')) }}" defer></script>
 </body>
 </html>
