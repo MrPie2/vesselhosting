@@ -1,6 +1,12 @@
 @extends('layouts.dashboard')
 @section('content')
 <div class="mb-4"><h2 class="fw-bold mb-1">Hosting</h2><p class="text-secondary mb-0">Your cPanel hosting accounts and provisioning status.</p></div>
+@if ($errors->has('cpanel_login'))
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        {{ $errors->first('cpanel_login') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
 <div class="row g-3">@forelse($hostings as $hosting)
     @php
         $accountStatus = strtolower((string) $hosting->status);
