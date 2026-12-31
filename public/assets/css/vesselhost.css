@@ -232,7 +232,7 @@ body.sidebar-open{overflow:hidden}
 }
 .vh-hero-backdrop-server{background:radial-gradient(ellipse at 78% 42%,rgba(131,80,231,.22),transparent 58%)}
 .vh-hero-backdrop-github{background:radial-gradient(ellipse at 78% 42%,rgba(131,80,231,.22),transparent 58%)}
-.vh-hero-backdrop-cloud{background:radial-gradient(ellipse at 78% 42%,rgba(131,80,231,.22),transparent 58)}
+.vh-hero-backdrop-cloud{background:radial-gradient(ellipse at 78% 42%,rgba(131,80,231,.22),transparent 58%)}
 .vh-hero-copy h1 span,.vh-hero-copy h2 span{
     background:linear-gradient(100deg,#d8c2ff 0%,#b58bff 55%,#9565ec 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
