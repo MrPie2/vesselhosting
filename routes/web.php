@@ -128,8 +128,10 @@ Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dash
     Route::get('/payments/paystack/callback',[PaymentController::class,'callback'])->name('payments.callback');
 });
 Route::post('/payments/paystack/webhook',[PaymentController::class,'webhook'])->name('payments.paystack.webhook');
+Route::get('/admin',[AdminController::class,'index'])->name('home');
+
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
-    Route::get('/',[AdminController::class,'index'])->name('home');
+    Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/activity',[AdminActivityController::class,'index'])->name('activity');
     Route::get('/content',[AdminContentController::class,'index'])->name('content.index');
     Route::get('/content/create',[AdminContentController::class,'create'])->name('content.create');
