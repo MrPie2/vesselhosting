@@ -8,8 +8,8 @@
         <div class="row align-items-center g-4">
           <div class="col-lg-6 vh-hero-copy">
             <span class="vh-hero-eyebrow"><i class="bi bi-lightning-charge-fill"></i> ENTERPRISE-GRADE HOSTING</span>
-            <h1>Powerful servers.<br><span>Built for your next big idea.</span></h1>
-            <p>Fast, secure and dependable hosting backed by infrastructure that helps your business stay online and grow with confidence.</p>
+            <h1>Infrastructure<br><span>that moves your business forward.</span></h1>
+            <p>Serious hosting for ambitious businesses. Launch websites, run applications and manage your digital infrastructure from one powerful platform.</p>
             <div class="vh-hero-actions">
               <a href="{{ route('register') }}" class="btn btn-vh btn-lg">Get Started <i class="bi bi-arrow-right ms-2"></i></a>
               <a href="#hosting" class="btn vh-btn-glass btn-lg">Explore Hosting</a>
@@ -19,7 +19,11 @@
           <div class="col-lg-6 vh-hero-art-wrap">
             <div class="vh-server-glow"></div>
             <img class="vh-hero-art vh-engineer-art" src="{{ url('/assets/images/ai-vesselhost-developer.svg') }}?v={{ filemtime(public_path('assets/images/ai-vesselhost-developer.svg')) }}" alt="VesselHost engineer working in a modern server room">
-            <div class="vh-floating-status"><span class="vh-status-dot"></span><div><strong>Infrastructure online</strong><small>Ready for your next deployment</small></div></div>
+            <div class="vh-infra-panel" aria-label="VesselHost infrastructure overview">
+              <div class="vh-infra-panel-head"><div><span class="vh-infra-kicker">VESSELHOST CONTROL PLANE</span><strong>Infrastructure overview</strong></div><span class="vh-infra-live"><i></i> PLATFORM</span></div>
+              <div class="vh-infra-visual"><div class="vh-infra-core"><i class="bi bi-cloud-check-fill"></i><strong>VesselHost</strong><small>Hosting platform</small></div><span class="vh-infra-line vh-infra-line-a"></span><span class="vh-infra-line vh-infra-line-b"></span><span class="vh-infra-line vh-infra-line-c"></span><div class="vh-infra-node vh-infra-node-a"><i class="bi bi-hdd-rack"></i><span>Web hosting</span></div><div class="vh-infra-node vh-infra-node-b"><i class="bi bi-shield-lock"></i><span>Security</span></div><div class="vh-infra-node vh-infra-node-c"><i class="bi bi-rocket-takeoff"></i><span>Deployment</span></div></div>
+              <div class="vh-infra-footer"><span><i class="bi bi-hdd-network"></i> Hosting infrastructure</span><span><i class="bi bi-diagram-3"></i> Connected services</span></div>
+            </div>
           </div>
         </div>
       </div>
