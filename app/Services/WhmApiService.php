@@ -55,6 +55,61 @@ class WhmApiService
         throw new RuntimeException('No WHM credentials are configured in .env for the hosting account assigned to ' . $assignedHostname . '.');
     }
 
+    /**
+     * Resolve the primary WHM server configured for infrastructure monitoring.
+     * WHM_SERVERS is keyed by server hostname; legacy single-server variables
+     * remain supported for existing installations.
+     */
+    public function primaryServer(): array
+    {
+        $servers = (array) config('services.whm.servers', []);
+        foreach ($servers as $hostname => $credentials) {
+            $credentials = (array) $credentials;
+            $username = trim((string) ($credentials['username'] ?? ''));
+            $token = trim((string) ($credentials['token'] ?? ''));
+            $hostname = $this->normalizeHostname((string) $hostname);
+
+            if ($hostname !== '' && $username !== '' && $token !== '') {
+                return ['hostname' => $hostname, 'username' => $username, 'token' => $token];
+            }
+        }
+
+        $hostname = $this->normalizeHostname((string) config('services.whm.hostname'));
+        $username = trim((string) config('services.whm.username'));
+        $token = trim((string) config('services.whm.token'));
+
+        if ($hostname !== '' && $username !== '' && $token !== '') {
+            return ['hostname' => $hostname, 'username' => $username, 'token' => $token];
+        }
+
+        throw new RuntimeException('No complete WHM server credentials are configured in the production .env file.');
+    }
+
+    /**
+     * Make a read-only WHM API 1 request using an explicitly resolved server.
+     */
+    public function requestServer(array $server, string $function, array $parameters = []): array
+    {
+        $response = Http::withHeaders([
+            'Authorization' => 'whm ' . $server['username'] . ':' . $server['token'],
+            'Accept' => 'application/json',
+        ])->timeout(20)->get(
+            'https://' . $server['hostname'] . ':2087/json-api/' . $function,
+            ['api.version' => 1] + $parameters
+        );
+
+        $payload = $response->json();
+        if ($response->failed() || !is_array($payload)) {
+            throw new RuntimeException('WHM ' . $function . ' request failed (HTTP ' . $response->status() . ').');
+        }
+
+        if ((int) data_get($payload, 'metadata.result', 1) !== 1) {
+            throw new RuntimeException((string) data_get($payload, 'metadata.reason', 'WHM rejected the request.'));
+        }
+
+        return $payload;
+    }
+
     public function request(Hosting $hosting, string $function, array $parameters = []): array
     {
         $server = $this->serverFor($hosting);
