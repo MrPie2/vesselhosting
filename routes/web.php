@@ -29,6 +29,7 @@ use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\AdminResourceController;
 use App\Http\Controllers\AdminActivityController;
 use App\Http\Controllers\AdminContentController;
+use App\Http\Controllers\AdminServerController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\SitemapController;
 use App\Models\ContentPost;
@@ -133,6 +134,8 @@ Route::get('/admin',[AdminController::class,'index'])->name('home');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
     Route::get('/admin',[AdminController::class,'index'])->name('home');
     Route::get('/activity',[AdminActivityController::class,'index'])->name('activity');
+    Route::get('/servers',[AdminServerController::class,'index'])->name('servers');
+    Route::post('/servers',[AdminServerController::class,'store'])->name('servers.store');
     Route::get('/content',[AdminContentController::class,'index'])->name('content.index');
     Route::get('/content/create',[AdminContentController::class,'create'])->name('content.create');
     Route::post('/content',[AdminContentController::class,'store'])->name('content.store');
