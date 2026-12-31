@@ -1,25 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" role="img" aria-labelledby="title desc">
-<title id="title">VesselHost developer</title>
-<desc id="desc">A happy developer in front of a subtle server rack background with VesselHost branding.</desc>
+<title id="title">VesselHost engineer and server racks</title>
+<desc id="desc">A vector illustration of an engineer working beside purple server racks.</desc>
 <defs>
-  <linearGradient id="veil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24153f" stop-opacity=".72"/><stop offset=".55" stop-color="#6d3fd0" stop-opacity=".18"/><stop offset="1" stop-color="#160d27" stop-opacity=".55"/></linearGradient>
-  <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17151d"/><stop offset="1" stop-color="#07070a"/></linearGradient>
-  <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-opacity=".28"/></filter>
-  <clipPath id="portrait"><path d="M116 1000V650c0-120 82-196 205-196s205 76 205 196v350z"/></clipPath>
+ <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#43236f"/><stop offset="1" stop-color="#241044"/></linearGradient>
+ <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a77aff"/><stop offset="1" stop-color="#6d3fd0"/></linearGradient>
+ <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#100720" flood-opacity=".4"/></filter>
 </defs>
-<rect width="900" height="1000" fill="#201536"/>
-<image href="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" width="900" height="1000" preserveAspectRatio="xMidYMid slice"/>
-<rect width="900" height="1000" fill="url(#veil)"/>
-<g filter="url(#shadow)" clip-path="url(#portrait)">
-  <image href="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&amp;fit=crop&amp;w=900&amp;q=90" x="55" y="180" width="500" height="820" preserveAspectRatio="xMidYMid slice"/>
+<rect width="900" height="1000" rx="48" fill="url(#panel)"/>
+<circle cx="680" cy="250" r="210" fill="#8350e7" opacity=".12"/>
+<g filter="url(#shadow)">
+ <g transform="translate(565 155)">
+  <rect width="230" height="650" rx="24" fill="#171126" stroke="#a77aff" stroke-opacity=".55" stroke-width="5"/>
+  <g transform="translate(22 45)"><rect width="186" height="104" rx="12" fill="#30204b" stroke="#8350e7" stroke-opacity=".6" stroke-width="3"/><path d="M20 28h146M20 48h146M20 68h95" stroke="#a77aff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><circle cx="164" cy="82" r="6" fill="#65e6ad"/></g><g transform="translate(22 175)"><rect width="186" height="104" rx="12" fill="#30204b" stroke="#8350e7" stroke-opacity=".6" stroke-width="3"/><path d="M20 28h146M20 48h146M20 68h95" stroke="#a77aff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><circle cx="164" cy="82" r="6" fill="#65e6ad"/></g><g transform="translate(22 305)"><rect width="186" height="104" rx="12" fill="#30204b" stroke="#8350e7" stroke-opacity=".6" stroke-width="3"/><path d="M20 28h146M20 48h146M20 68h95" stroke="#a77aff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><circle cx="164" cy="82" r="6" fill="#65e6ad"/></g><g transform="translate(22 435)"><rect width="186" height="104" rx="12" fill="#30204b" stroke="#8350e7" stroke-opacity=".6" stroke-width="3"/><path d="M20 28h146M20 48h146M20 68h95" stroke="#a77aff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><circle cx="164" cy="82" r="6" fill="#65e6ad"/></g>
+ </g>
+ <g transform="translate(90 210)">
+  <path d="M80 700c8-190 42-285 155-285s150 95 160 285z" fill="url(#shirt)"/>
+  <path d="M130 700l28-210 77 68 77-68 28 210z" fill="#241044" opacity=".7"/>
+  <path d="M145 235c0-92 46-151 116-151s116 59 116 151v84c0 93-50 157-116 157s-116-64-116-157z" fill="#9a6046"/>
+  <path d="M140 260c-16-115 40-196 127-196 91 0 139 76 120 190-25-21-39-56-43-93-58 44-119 58-204 51z" fill="#171126"/>
+  <path d="M210 337c28 22 66 22 94 0" fill="none" stroke="#5b3029" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="215" cy="286" r="8" fill="#241044"/><circle cx="315" cy="286" r="8" fill="#241044"/>
+  <path d="M80 700l-34 82h380l-31-82" fill="#171126"/>
+  <path d="M355 500l120 115-30 30-150-92" fill="#9a6046"/>
+  <rect x="410" y="580" width="92" height="62" rx="12" fill="#171126" stroke="#a77aff" stroke-width="5"/>
+ </g>
 </g>
-<path d="M116 1000V700c0-105 65-178 205-178s205 73 205 178v300z" fill="url(#shirt)" opacity=".94"/>
-<ellipse cx="320" cy="725" rx="105" ry="54" fill="#07070a" opacity=".72"/>
-<g transform="translate(242 694)">
-  <circle cx="20" cy="28" r="23" fill="#8350e7"/>
-  <path d="M8 31c13-18 24-23 38-23-13 10-18 18-18 31-7-7-13-9-20-8z" fill="#fff"/>
-  <text x="54" y="38" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="800" fill="#fff">Vessel<tspan fill="#a77aff">Host</tspan></text>
-</g>
-<rect x="32" y="32" width="190" height="48" rx="24" fill="#fff" fill-opacity=".92"/>
-<text x="58" y="63" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700" fill="#6d3fd0">Developer ready</text>
+<rect x="42" y="42" width="245" height="54" rx="27" fill="#fff" fill-opacity=".95"/>
+<text x="70" y="77" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#6d3fd0">VesselHost Engineer</text>
+<text x="74" y="920" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#fff">Infrastructure you can rely on</text>
 </svg>
