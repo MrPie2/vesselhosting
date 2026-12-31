@@ -40,7 +40,7 @@
     </div>
 
     <div class="alert alert-info rounded-4 small mb-4">
-        WHM is now the source for the server identity, cPanel version, operating system and load information shown here. Physical RAM capacity/usage and filesystem capacity/usage are not exposed by the basic reseller WHM endpoints being used. We will retrieve those securely through the mPanel server agent rather than display misleading figures from the Laravel host or an individual cPanel account.
+        WHM is now the source for the server identity, public IP address, cPanel version and load information shown here. Physical RAM capacity/usage and filesystem capacity/usage are not exposed by the basic reseller WHM endpoints being used. We will retrieve those securely through the mPanel server agent rather than display misleading figures from the Laravel host or an individual cPanel account.
     </div>
 
     <div class="row g-3 small">
