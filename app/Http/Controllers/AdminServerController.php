@@ -18,18 +18,16 @@ class AdminServerController
             $server = $whm->primaryServer();
             $version = $whm->requestServer($server, 'version');
             $hostname = $whm->requestServer($server, 'gethostname');
-            $publicIp = $whm->requestServer($server, 'get_public_ip');
             $load = $whm->requestServer($server, 'systemloadavg');
 
             $versionData = (array) data_get($version, 'data', []);
             $hostnameData = (array) data_get($hostname, 'data', []);
-            $publicIpData = (array) data_get($publicIp, 'data', []);
             $loadData = (array) data_get($load, 'data', []);
 
             $currentServer = [
                 'name' => (string) ($hostnameData['hostname'] ?? $server['hostname']),
                 'hostname' => (string) ($hostnameData['hostname'] ?? $server['hostname']),
-                'ip' => (string) ($publicIpData['ip'] ?? $publicIpData['public_ip'] ?? $hostnameData['ip'] ?? 'Not returned by WHM'),
+                'ip' => (string) ($hostnameData['ip'] ?? 'Not returned by WHM'),
                 'os' => 'Not exposed by current reseller WHM API permissions',
                 'kernel' => 'Not exposed by current reseller WHM API permissions',
                 'cpanel' => (string) ($versionData['version'] ?? 'Not returned by WHM'),
