@@ -1,31 +1,104 @@
 @extends('layouts.public')
 @section('content')
-<section class="hero-vh">
-  <div class="container hero-grid">
-    <div class="row align-items-center g-5 w-100">
-      <div class="col-lg-6">
-        <div class="small fw-semibold mb-3 opacity-75"><i class="bi bi-stars"></i> Trusted infrastructure · 99.9% uptime target</div>
-        <h1 class="display-4 fw-bold lh-1 mb-4">Fast, secure & reliable web hosting.</h1>
-        <p class="lead opacity-75 mb-4">Launch websites, register domains and manage DNS from one modern control center.</p>
-        <div class="d-flex gap-2 flex-wrap">
-          <a href="{{ route('register') }}" class="btn btn-light btn-lg rounded-3 fw-bold">Get Started</a>
-          <a href="#hosting" class="btn btn-outline-light btn-lg rounded-3">View Plans</a>
-        </div>
-        <div class="d-flex gap-4 mt-4 small opacity-75">
-          <span><i class="bi bi-check-circle"></i> Free SSL</span>
-          <span><i class="bi bi-check-circle"></i> SSD servers</span>
-          <span><i class="bi bi-check-circle"></i> 24/7 support</span>
-        </div>
-      </div>
-      <div class="col-lg-6">
-        <div class="glass rounded-4 shadow-soft p-4 text-dark">
-          <div class="d-flex justify-content-between align-items-center mb-3"><span class="fw-bold">Vessel Control Center</span><span class="badge badge-soft">Live</span></div>
-          <div class="p-4 rounded-4 bg-light mb-3"><div class="small text-secondary">Your infrastructure</div><div class="h3 fw-bold mt-1">12 services online</div><div class="progress" style="height:8px"><div class="progress-bar" style="width:92%;background:var(--vh-purple)"></div></div></div>
-          <div class="row g-3">
-            <div class="col-6"><div class="p-3 border rounded-4"><i class="bi bi-globe2 text-vh fs-3"></i><div class="fw-bold mt-2">Domains</div><div class="small text-secondary">DNS included</div></div></div>
-            <div class="col-6"><div class="p-3 border rounded-4"><i class="bi bi-hdd-stack text-vh fs-3"></i><div class="fw-bold mt-2">Hosting</div><div class="small text-secondary">cPanel powered</div></div></div>
+<section class="vh-hero-carousel" id="home-hero" aria-label="VesselHost highlights">
+  <div class="vh-hero-slides">
+    <article class="vh-hero-slide is-active" data-hero-slide="0" aria-hidden="false">
+      <div class="vh-hero-backdrop vh-hero-backdrop-server"></div>
+      <div class="container vh-hero-content">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-6 vh-hero-copy">
+            <span class="vh-hero-eyebrow"><i class="bi bi-lightning-charge-fill"></i> ENTERPRISE-GRADE HOSTING</span>
+            <h1>Powerful servers.<br><span>Built for your next big idea.</span></h1>
+            <p>Fast, secure and dependable hosting backed by infrastructure that helps your business stay online and grow with confidence.</p>
+            <div class="vh-hero-actions">
+              <a href="{{ route('register') }}" class="btn btn-vh btn-lg">Get Started <i class="bi bi-arrow-right ms-2"></i></a>
+              <a href="#hosting" class="btn vh-btn-glass btn-lg">Explore Hosting</a>
+            </div>
+            <div class="vh-hero-proof"><span><i class="bi bi-shield-check"></i> Secure by design</span><span><i class="bi bi-speedometer2"></i> Built for speed</span></div>
+          </div>
+          <div class="col-lg-6 vh-hero-art-wrap">
+            <div class="vh-server-glow"></div>
+            <img class="vh-hero-art vh-engineer-art" src="{{ asset('assets/images/ai-vesselhost-developer.svg') }}" alt="VesselHost engineer working in a modern server room">
+            <div class="vh-floating-status"><span class="vh-status-dot"></span><div><strong>Infrastructure online</strong><small>Ready for your next deployment</small></div></div>
           </div>
         </div>
+      </div>
+    </article>
+
+    <article class="vh-hero-slide" data-hero-slide="1" aria-hidden="true">
+      <div class="vh-hero-backdrop vh-hero-backdrop-github"></div>
+      <div class="container vh-hero-content">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-6 vh-hero-copy">
+            <span class="vh-hero-eyebrow"><i class="bi bi-git"></i> DEVELOPER-FIRST DEPLOYMENTS</span>
+            <h2>From GitHub<br><span>to live in minutes.</span></h2>
+            <p>Connect your repository, deploy your application and ship updates with a workflow designed to keep developers moving.</p>
+            <div class="vh-hero-actions">
+              <a href="{{ route('register') }}" class="btn btn-vh btn-lg">Start Deploying <i class="bi bi-arrow-right ms-2"></i></a>
+              <a href="#deploy" class="btn vh-btn-glass btn-lg">How it works</a>
+            </div>
+            <div class="vh-hero-proof"><span><i class="bi bi-github"></i> GitHub integration</span><span><i class="bi bi-rocket-takeoff"></i> Faster releases</span></div>
+          </div>
+          <div class="col-lg-6 vh-hero-art-wrap">
+            <div class="vh-deploy-visual">
+              <div class="vh-deploy-orbit"></div>
+              <div class="vh-deploy-topline"><span class="vh-window-dot"></span><span class="vh-window-dot"></span><span class="vh-window-dot"></span><small>VESSELHOST DEPLOYMENT</small></div>
+              <div class="vh-deploy-logos"><span class="vh-deploy-vessel"><i class="bi bi-cloud-arrow-up-fill"></i><b>VesselHost</b></span><i class="bi bi-x-lg"></i><span class="vh-github-mark"><i class="bi bi-github"></i></span></div>
+              <div class="vh-repo-card"><div class="vh-repo-icon"><i class="bi bi-code-slash"></i></div><div><strong>my-awesome-project</strong><small>main · Latest commit pushed</small></div><span class="vh-branch-pill">main</span></div>
+              <div class="vh-deploy-progress"><div class="d-flex justify-content-between"><strong>Deployment complete</strong><span>100%</span></div><div class="progress"><div class="progress-bar" style="width:100%"></div></div></div>
+              <div class="vh-deploy-success"><i class="bi bi-check-circle-fill"></i><span><strong>Your project is live</strong><small>Build successful · Ready to visit</small></span></div>
+              <div class="vh-code-float"><i class="bi bi-terminal"></i> git push origin main <span>✓</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="vh-hero-slide" data-hero-slide="2" aria-hidden="true">
+      <div class="vh-hero-backdrop vh-hero-backdrop-cloud"></div>
+      <div class="container vh-hero-content">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-6 vh-hero-copy">
+            <span class="vh-hero-eyebrow"><i class="bi bi-cloud-fill"></i> FLEXIBLE CLOUD INFRASTRUCTURE</span>
+            <h2>Cloud power.<br><span>Room to scale.</span></h2>
+            <p>Give your websites and applications a reliable home with flexible resources, dependable performance and room to grow.</p>
+            <div class="vh-hero-actions">
+              <a href="#hosting" class="btn btn-vh btn-lg">Find Your Hosting <i class="bi bi-arrow-right ms-2"></i></a>
+              <a href="#features" class="btn vh-btn-glass btn-lg">Explore Features</a>
+            </div>
+            <div class="vh-hero-proof"><span><i class="bi bi-arrows-angle-expand"></i> Flexible resources</span><span><i class="bi bi-cloud-check"></i> Reliable hosting</span></div>
+          </div>
+          <div class="col-lg-6 vh-hero-art-wrap">
+            <div class="vh-cloud-visual">
+              <div class="vh-cloud-halo"></div>
+              <i class="bi bi-cloud-fill vh-cloud-icon"></i>
+              <div class="vh-cloud-link vh-cloud-link-one"></div><div class="vh-cloud-link vh-cloud-link-two"></div>
+              <div class="vh-cloud-nodes">
+                <div class="vh-cloud-node"><i class="bi bi-server"></i><span>Compute</span><b>Online</b></div>
+                <div class="vh-cloud-node"><i class="bi bi-database-fill"></i><span>Storage</span><b>Online</b></div>
+                <div class="vh-cloud-node"><i class="bi bi-globe2"></i><span>Network</span><b>Online</b></div>
+              </div>
+              <div class="vh-cloud-caption"><i class="bi bi-activity"></i><span><strong>Built to grow with you</strong><small>Flexible. Reliable. Always on.</small></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+  <button class="vh-hero-arrow vh-hero-prev" type="button" aria-label="Previous slide" data-hero-prev><i class="bi bi-chevron-left"></i></button>
+  <button class="vh-hero-arrow vh-hero-next" type="button" aria-label="Next slide" data-hero-next><i class="bi bi-chevron-right"></i></button>
+  <div class="vh-hero-controls" role="group" aria-label="Choose a hero slide">
+    <button type="button" class="is-active" aria-label="Show slide 1" aria-current="true" data-hero-indicator="0"></button>
+    <button type="button" aria-label="Show slide 2" aria-current="false" data-hero-indicator="1"></button>
+    <button type="button" aria-label="Show slide 3" aria-current="false" data-hero-indicator="2"></button>
+  </div>
+  <div class="vh-hero-bottom">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><div><i class="bi bi-lightning-charge-fill"></i><span><strong>Fast performance</strong><small>Optimized hosting</small></span></div></div>
+        <div class="col-6 col-lg-3"><div><i class="bi bi-shield-lock-fill"></i><span><strong>Security first</strong><small>Protection built in</small></span></div></div>
+        <div class="col-6 col-lg-3"><div><i class="bi bi-headset"></i><span><strong>Expert support</strong><small>Here when you need us</small></span></div></div>
+        <div class="col-6 col-lg-3"><div><i class="bi bi-layers-fill"></i><span><strong>Room to scale</strong><small>Grow without limits</small></span></div></div>
       </div>
     </div>
   </div>
