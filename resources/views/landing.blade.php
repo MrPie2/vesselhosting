@@ -96,16 +96,6 @@
     <button type="button" aria-label="Show slide 2" aria-current="false" data-hero-indicator="1"></button>
     <button type="button" aria-label="Show slide 3" aria-current="false" data-hero-indicator="2"></button>
   </div>
-  <div class="vh-hero-bottom">
-    <div class="container">
-      <div class="row g-3">
-        <div class="col-6 col-lg-3"><div><i class="bi bi-lightning-charge-fill"></i><span><strong>Fast performance</strong><small>Optimized hosting</small></span></div></div>
-        <div class="col-6 col-lg-3"><div><i class="bi bi-shield-lock-fill"></i><span><strong>Security first</strong><small>Protection built in</small></span></div></div>
-        <div class="col-6 col-lg-3"><div><i class="bi bi-headset"></i><span><strong>Expert support</strong><small>Here when you need us</small></span></div></div>
-        <div class="col-6 col-lg-3"><div><i class="bi bi-layers-fill"></i><span><strong>Room to scale</strong><small>Grow without limits</small></span></div></div>
-      </div>
-    </div>
-  </div>
 </section>
 <script>
 (function () {
