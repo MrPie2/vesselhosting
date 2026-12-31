@@ -19,22 +19,20 @@ class AdminServerController
             $version = $whm->requestServer($server, 'version');
             $hostname = $whm->requestServer($server, 'gethostname');
             $load = $whm->requestServer($server, 'systemloadavg');
-            $installed = $whm->requestServer($server, 'installed_versions');
 
             $versionData = (array) data_get($version, 'data', []);
             $hostnameData = (array) data_get($hostname, 'data', []);
             $loadData = (array) data_get($load, 'data', []);
-            $installedData = (array) data_get($installed, 'data', []);
 
             $currentServer = [
                 'name' => (string) ($hostnameData['hostname'] ?? $server['hostname']),
                 'hostname' => (string) ($hostnameData['hostname'] ?? $server['hostname']),
                 'ip' => (string) ($hostnameData['ip'] ?? $hostnameData['public_ip'] ?? 'Not returned by WHM'),
-                'os' => trim(ucfirst((string) ($installedData['operating_system_name'] ?? 'Unknown OS')) . ' ' . (string) ($installedData['operating_system_version'] ?? '')),
-                'kernel' => (string) ($installedData['linux_kernel'] ?? 'Not returned by WHM'),
-                'cpanel' => (string) ($versionData['version'] ?? $installedData['cpanel_and_whm'] ?? 'Not returned by WHM'),
-                'apache' => (string) ($installedData['apache'] ?? 'Not returned by WHM'),
-                'mysql' => (string) ($installedData['mysql'] ?? $installedData['mariadb'] ?? 'Not returned by WHM'),
+                'os' => 'Not exposed by current reseller WHM API permissions',
+                'kernel' => 'Not exposed by current reseller WHM API permissions',
+                'cpanel' => (string) ($versionData['version'] ?? 'Not returned by WHM'),
+                'apache' => 'Agent/API permission required',
+                'mysql' => 'Agent/API permission required',
                 'load' => $loadData,
                 'ram_total' => null,
                 'ram_used' => null,
