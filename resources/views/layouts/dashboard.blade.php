@@ -23,6 +23,7 @@
 <a class="{{ request()->routeIs('admin.customers*')?'active':'' }}" href="{{ route('admin.customers') }}"><i class="bi bi-user"></i> Customers</a>
 <a class="{{ request()->routeIs('admin.domains*')?'active':'' }}" href="{{ route('admin.domains') }}"><i class="bi bi-globe2"></i> Domains</a>
 <a class="{{ request()->routeIs('admin.hosting*')?'active':'' }}" href="{{ route('admin.hosting') }}"><i class="bi bi-server"></i> Hosting</a>
+<a class="{{ request()->routeIs('admin.servers*')?'active':'' }}" href="{{ route('admin.servers') }}"><i class="bi bi-hdd-rack"></i> Servers</a>
 <a class="{{ request()->routeIs('admin.orders*')?'active':'' }}" href="{{ route('admin.orders') }}"><i class="bi bi-receipt"></i> Billing</a>
 <a class="{{ request()->routeIs('admin.support*')?'active':'' }}" href="{{ route('admin.support') }}"><i class="bi bi-headset"></i> Support Tickets</a>
 <a class="{{ request()->routeIs('admin.broadcasts*')?'active':'' }}" href="{{ route('admin.broadcasts') }}"><i class="bi bi-megaphone"></i> Notifications & Broadcasts</a>
