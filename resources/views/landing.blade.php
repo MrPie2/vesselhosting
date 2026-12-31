@@ -103,6 +103,72 @@
     </div>
   </div>
 </section>
+<script>
+(function () {
+    function initVesselHostHero() {
+        var carousel = document.getElementById('home-hero');
+        if (!carousel || carousel.dataset.carouselReady === 'true') return;
+        var slides = Array.prototype.slice.call(carousel.querySelectorAll('[data-hero-slide]'));
+        var indicators = Array.prototype.slice.call(carousel.querySelectorAll('[data-hero-indicator]'));
+        var previous = carousel.querySelector('[data-hero-prev]');
+        var next = carousel.querySelector('[data-hero-next]');
+        if (slides.length < 2) return;
+        carousel.dataset.carouselReady = 'true';
+        var current = 0;
+        var timer = null;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function show(index) {
+            current = (index + slides.length) % slides.length;
+            slides.forEach(function (slide, i) {
+                var active = i === current;
+                slide.classList.toggle('is-active', active);
+                slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+            });
+            indicators.forEach(function (button, i) {
+                var active = i === current;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-current', active ? 'true' : 'false');
+            });
+        }
+        function stop() {
+            if (timer) window.clearInterval(timer);
+            timer = null;
+        }
+        function start() {
+            stop();
+            if (!reduced && !document.hidden) {
+                timer = window.setInterval(function () { show(current + 1); }, 5000);
+            }
+        }
+        if (previous) previous.addEventListener('click', function () { show(current - 1); start(); });
+        if (next) next.addEventListener('click', function () { show(current + 1); start(); });
+        indicators.forEach(function (button) {
+            button.addEventListener('click', function () {
+                show(parseInt(button.getAttribute('data-hero-indicator'), 10) || 0);
+                start();
+            });
+        });
+        carousel.addEventListener('mouseenter', stop);
+        carousel.addEventListener('mouseleave', start);
+        carousel.addEventListener('focusin', stop);
+        carousel.addEventListener('focusout', function (event) {
+            if (!carousel.contains(event.relatedTarget)) start();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) stop(); else start();
+        });
+        show(0);
+        start();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initVesselHostHero);
+    } else {
+        initVesselHostHero();
+    }
+})();
+</script>
+
 
 <section id="features" class="container">
   <div class="row g-3 feature-card">
