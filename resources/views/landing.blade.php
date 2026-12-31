@@ -18,7 +18,7 @@
           </div>
           <div class="col-lg-6 vh-hero-art-wrap">
             <div class="vh-server-glow"></div>
-            <img class="vh-hero-art vh-engineer-art" src="{{ url('/assets/images/ai-vesselhost-developer.svg') }}?v=20261231-hero-vector-2" alt="VesselHost engineer working in a modern server room">
+            <img class="vh-hero-art vh-engineer-art" src="{{ url('/assets/images/ai-vesselhost-developer.svg') }}?v={{ filemtime(public_path('assets/images/ai-vesselhost-developer.svg')) }}" alt="VesselHost engineer working in a modern server room">
             <div class="vh-floating-status"><span class="vh-status-dot"></span><div><strong>Infrastructure online</strong><small>Ready for your next deployment</small></div></div>
           </div>
         </div>
@@ -218,7 +218,7 @@
       <div class="row align-items-stretch g-0">
         <div class="col-lg-5">
           <div class="ai-deploy-visual">
-            <img src="{{ asset('assets/images/ai-vesselhost-developer.svg') }}" alt="Happy developer wearing a VesselHost shirt in a server room" class="ai-deploy-art">
+            <img src="{{ url('/assets/images/ai-vesselhost-developer.svg') }}?v={{ filemtime(public_path('assets/images/ai-vesselhost-developer.svg')) }}" alt="Happy developer wearing a VesselHost shirt in a server room" class="ai-deploy-art">
           </div>
         </div>
         <div class="col-lg-7">
