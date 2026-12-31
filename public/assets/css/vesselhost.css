@@ -372,3 +372,9 @@ body.sidebar-open{overflow:hidden}
  .vh-hero-bottom{padding:16px 0}
 }
 @media(prefers-reduced-motion:reduce){.vh-hero-carousel:before{display:none}}
+
+/* Desktop hero height */
+@media(min-width:992px){
+  .vh-hero-carousel{min-height:80vh}
+  .vh-hero-slides{min-height:80vh}
+}
