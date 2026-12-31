@@ -30,7 +30,7 @@
 
     <div class="row g-3 mb-4">
         @foreach([
-            ['cPanel & WHM', $currentServer['cpanel'], 'bi-cpanel'],
+            ['cPanel & WHM', $currentServer['cpanel'], 'bi-server'],
             ['CPU load (1 / 5 / 15 min)', is_array($currentServer['load']) ? implode(' / ', array_map(fn($v) => is_scalar($v) ? $v : '', array_values($currentServer['load']))) : 'Not returned', 'bi-cpu'],
             ['RAM usage', 'Agent required', 'bi-memory'],
             ['Disk usage', 'Agent required', 'bi-hdd'],
