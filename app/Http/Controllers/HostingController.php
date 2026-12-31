@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hosting;
+use App\Services\ActivityLogger;
 use App\Services\WhmApiService;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -58,8 +59,15 @@ class HostingController
             return redirect()->away($url);
         } catch (Throwable $exception) {
             report($exception);
+            app(ActivityLogger::class)->logException($exception, [
+                'source' => 'customer_cpanel_login',
+                'hosting_id' => $hosting->getKey(),
+                'hosting_username' => $hosting->username,
+                'server_hostname' => $hosting->server_hostname,
+            ]);
+
             return redirect()->route('dashboard.hosting')
-                ->withErrors(['cpanel_login' => 'Unable to open this cPanel account. Please try again or contact support.']);
+                ->withErrors(['cpanel_login' => 'Unable to open cPanel right now. The failure has been recorded. Please try again or contact support.']);
         }
     }
 
