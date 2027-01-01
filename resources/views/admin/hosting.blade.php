@@ -25,7 +25,7 @@
         @php
             $linkedDomain = $account->domainRelation;
             $primaryDomain = $account->domain ?: ($linkedDomain?->domain ?: 'No domain linked');
-            $isSuspended = strtolower((string) $account->status) === 'suspended';
+            $isSuspended = strtolower((string) $account->status) === 'suspended' || strtolower((string) $account->provisioning_status) === 'suspended';
             $isTerminated = strtolower((string) $account->status) === 'terminated' || strtolower((string) $account->provisioning_status) === 'terminated';
             $actionId = 'hosting-actions-' . $account->id;
             $nameservers = [
