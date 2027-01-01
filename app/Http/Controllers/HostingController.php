@@ -82,6 +82,7 @@ class HostingController
         $accountSummaryError = null;
         $emailAccounts = [];
         $databases = [];
+        $databaseNames = [];
         $databaseUsers = [];
 
         $hostingStatus = strtolower((string) $hosting->status);
@@ -188,6 +189,15 @@ class HostingController
             try {
                 $databasePayload = $whm->uapi($hosting, 'Mysql', 'list_databases');
                 $databases = $this->uapiData($databasePayload);
+                $databaseNames = collect($databases)->map(function ($database) {
+                    if (is_string($database)) {
+                        return trim($database);
+                    }
+
+                    return is_array($database)
+                        ? trim((string) ($database['database'] ?? $database['name'] ?? $database['db'] ?? ''))
+                        : '';
+                })->filter()->unique()->values()->all();
             } catch (Throwable $exception) {
                 report($exception);
                 $databasesError = 'Database information is temporarily unavailable.';
@@ -214,6 +224,7 @@ class HostingController
             'emailAccounts',
             'emailAccountsError',
             'databases',
+            'databaseNames',
             'databasesError',
             'databaseUsers',
             'databaseUsersError',
@@ -234,6 +245,24 @@ class HostingController
             'bandwidthUsedPercent'
         ));
     }
+    private function uapiData(array $payload): array
+    {
+        $candidates = [
+            data_get($payload, 'data.uapi.data'),
+            data_get($payload, 'data.uapi.result.data'),
+            data_get($payload, 'data.result.data'),
+            data_get($payload, 'result.data'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_array($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return [];
+    }
+
     private function parseStorageBytes(mixed $value): ?float
     {
         if ($value === null || $value === '') {
