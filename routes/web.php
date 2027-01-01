@@ -107,6 +107,7 @@ Route::middleware(['auth','verified.customer'])->prefix('dashboard')->name('dash
 
     Route::get('/hosting',[HostingController::class,'index'])->name('hosting');
     Route::get('/hosting/{hosting}/cpanel-login',[HostingController::class,'loginToCpanel'])->whereNumber('hosting')->name('hosting.cpanel-login');
+    Route::get('/hosting/{hosting}/cpanel-api-tokens',[HostingController::class,'loginToCpanelApiTokens'])->whereNumber('hosting')->name('hosting.cpanel-api-tokens');
     Route::get('/hosting/{hosting}',[HostingController::class,'show'])->whereNumber('hosting')->name('hosting.show');
     Route::post('/hosting/{hosting}/tickets',[HostingTicketController::class,'store'])->whereNumber('hosting')->name('hosting.tickets.store');
     Route::post('/hosting/{hosting}/emails',[HostingServiceController::class,'storeEmail'])->whereNumber('hosting')->name('hosting.emails.store');
