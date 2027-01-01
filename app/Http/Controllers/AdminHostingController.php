@@ -196,6 +196,18 @@ class AdminHostingController
 
     public function unsuspend(Hosting $hosting)
     {
+        if (strtolower((string) $hosting->status) === 'terminated' || strtolower((string) $hosting->provisioning_status) === 'terminated') {
+            return back()->withErrors([
+                'hosting_action' => 'A terminated hosting account cannot be unsuspended.',
+            ]);
+        }
+
+        if (!$hosting->username) {
+            return back()->withErrors([
+                'hosting_action' => 'Cannot unsuspend this account because its cPanel username is missing.',
+            ]);
+        }
+
         try {
             $this->whmRequest($hosting, 'unsuspendacct', [
                 'user' => $hosting->username,
