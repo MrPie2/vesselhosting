@@ -20,6 +20,16 @@ class HostingController
 
     public function loginToCpanel(Hosting $hosting)
     {
+        return $this->createCpanelSession($hosting);
+    }
+
+    public function loginToCpanelApiTokens(Hosting $hosting)
+    {
+        return $this->createCpanelSession($hosting, 'api_tokens');
+    }
+
+    private function createCpanelSession(Hosting $hosting, ?string $gotoApp = null)
+    {
         // Never allow a customer to create a cPanel session for another customer's account.
         abort_unless((string) $hosting->user_id === (string) Auth::id(), 404);
 
@@ -38,11 +48,16 @@ class HostingController
         try {
             $whm = app(WhmApiService::class);
             $server = $whm->serverFor($hosting);
-            $payload = $whm->request($hosting, 'create_user_session', [
+            $sessionParams = [
                 'user' => strtolower((string) $hosting->username),
                 'service' => 'cpaneld',
-            ]);
+            ];
 
+            if ($gotoApp !== null) {
+                $sessionParams['goto_app'] = $gotoApp;
+            }
+
+            $payload = $whm->request($hosting, 'create_user_session', $sessionParams);
             $url = (string) data_get($payload, 'data.url', '');
             $parts = parse_url($url);
 
@@ -55,19 +70,26 @@ class HostingController
                 'The server returned an invalid cPanel login session URL.'
             );
 
-            app(ActivityLogger::class)->log('hosting.cpanel.login', 'hosting_services', 'Customer opened cPanel for ' . ($hosting->domain ?: $hosting->username) . '.', $hosting, 'info', ['username' => $hosting->username], $hosting->user_id);
+            $action = $gotoApp === 'api_tokens' ? 'hosting.cpanel.api_tokens' : 'hosting.cpanel.login';
+            $description = $gotoApp === 'api_tokens'
+                ? 'Customer opened cPanel API token management for ' . ($hosting->domain ?: $hosting->username) . '.'
+                : 'Customer opened cPanel for ' . ($hosting->domain ?: $hosting->username) . '.';
+
+            app(ActivityLogger::class)->log($action, 'hosting_services', $description, $hosting, 'info', ['username' => $hosting->username], $hosting->user_id);
             return redirect()->away($url);
         } catch (Throwable $exception) {
             report($exception);
             app(ActivityLogger::class)->logException($exception, [
-                'source' => 'customer_cpanel_login',
+                'source' => $gotoApp === 'api_tokens' ? 'customer_cpanel_api_tokens' : 'customer_cpanel_login',
                 'hosting_id' => $hosting->getKey(),
                 'hosting_username' => $hosting->username,
                 'server_hostname' => $hosting->server_hostname,
             ]);
 
             return redirect()->route('dashboard.hosting')
-                ->withErrors(['cpanel_login' => 'Unable to open cPanel right now. The failure has been recorded. Please try again or contact support.']);
+                ->withErrors(['cpanel_login' => $gotoApp === 'api_tokens'
+                    ? 'Unable to open cPanel API token management right now. The failure has been recorded. Please try again or contact support.'
+                    : 'Unable to open cPanel right now. The failure has been recorded. Please try again or contact support.']);
         }
     }
 
