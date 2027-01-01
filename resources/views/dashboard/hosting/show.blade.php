@@ -190,7 +190,7 @@
             </div>
             <div class="col-md-4">
                 @if(!$accessUnavailable)
-                    <a href="{{ route('dashboard.hosting.cpanel-login', $hosting) }}" class="table-card d-block text-decoration-none text-start w-100 h-100 p-4">
+                    <a href="{{ route('dashboard.hosting.cpanel-api-tokens', $hosting) }}" class="table-card d-block text-decoration-none text-start w-100 h-100 p-4">
                         <i class="bi bi-key fs-3 text-vh"></i>
                         <div class="fw-bold mt-3">cPanel API Tokens</div>
                         <div class="small text-secondary">Create, view, rename and revoke API tokens for this hosting account.</div>
