@@ -153,7 +153,14 @@
                 <button type="button" class="table-card border-0 text-start w-100 h-100 p-4" data-bs-toggle="modal" data-bs-target="#databasesModal" style="cursor:pointer;">
                     <i class="bi bi-database fs-3 text-vh"></i>
                     <div class="fw-bold mt-3">MySQL Databases</div>
-                    <div class="small text-secondary">View, create and delete databases</div>
+                    <div class="small text-secondary">{{ count($databaseNames) }} {{ count($databaseNames) === 1 ? 'database' : 'databases' }} created</div>
+                    @if(!empty($databaseNames))
+                        <div class="small fw-semibold mt-2 text-break">{{ implode(', ', array_slice($databaseNames, 0, 2)) }}@if(count($databaseNames) > 2) <span class="text-secondary">+{{ count($databaseNames) - 2 }} more</span>@endif</div>
+                    @elseif(isset($databasesError) && $databasesError)
+                        <div class="small text-warning mt-2">Database list temporarily unavailable</div>
+                    @else
+                        <div class="small text-secondary mt-2">No databases created yet</div>
+                    @endif
                     <div class="small text-vh mt-3">Manage databases <i class="bi bi-arrow-right"></i></div>
                 </button>
             </div>
