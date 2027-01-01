@@ -62,6 +62,14 @@
                             <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hosting.account-info', $account) }}">
                                 <i class="bi bi-info-circle me-1"></i> Account info
                             </a>
+                            @if($isSuspended)
+                                <form method="POST" action="{{ route('admin.hosting.unsuspend', $account) }}" class="d-inline">
+                                    @csrf
+                                    <button class="btn btn-sm btn-success" type="submit" onclick="return confirm('Unsuspend this hosting account and restore customer access?')">
+                                        <i class="bi bi-unlock me-1"></i> Unsuspend account
+                                    </button>
+                                </form>
+                            @endif
                             <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ $actionId }}" aria-expanded="false" aria-controls="{{ $actionId }}">
                                 <i class="bi bi-sliders me-1"></i> Manage hosting
                             </button>
